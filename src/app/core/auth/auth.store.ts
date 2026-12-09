@@ -46,7 +46,7 @@ export class AuthStore {
 
   logout(): void {
     this.setSession(null);
-    void this.router.navigate(['/']);
+    void this.router.navigate(['/login']);
   }
 
   /** Called by the interceptor when the API rejects the token. */
@@ -54,7 +54,8 @@ export class AuthStore {
     // Several requests can fail with the same expired token; only the first one ends the session.
     if (!this._session()) return;
     this.setSession(null);
-    void this.router.navigate(['/']);
+    // `expired` lets the login page explain why the user was sent there.
+    void this.router.navigate(['/login'], { queryParams: { expired: 1 } });
   }
 
   private setSession(session: Session | null): void {

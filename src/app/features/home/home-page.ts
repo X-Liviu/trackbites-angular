@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AuthStore } from '../../core/auth/auth.store';
 
 @Component({
   selector: 'app-home-page',
+  imports: [RouterLink],
   template: `
     <section class="page">
       <div class="hero card">
@@ -10,6 +13,11 @@ import { Component } from '@angular/core';
           Log foods into meals, see calories and macros add up for each day and week, and compare
           them with your own goals.
         </p>
+        @if (!auth.isLoggedIn()) {
+          <div class="actions">
+            <a class="btn btn-primary" routerLink="/login">Log in</a>
+          </div>
+        }
       </div>
       <ul class="features">
         <li class="card">
@@ -37,6 +45,11 @@ import { Component } from '@angular/core';
       max-width: 40rem;
       color: var(--color-text-muted);
     }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
     .features {
       list-style: none;
       padding: 0;
@@ -47,4 +60,6 @@ import { Component } from '@angular/core';
     }
   `,
 })
-export class HomePage {}
+export class HomePage {
+  protected readonly auth = inject(AuthStore);
+}

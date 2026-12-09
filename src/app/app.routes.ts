@@ -1,10 +1,17 @@
 import { Routes } from '@angular/router';
+import { guestGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
     path: '',
     title: 'TrackBites',
     loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
+  },
+  {
+    path: 'login',
+    title: 'Log in · TrackBites',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
   {
     path: '**',

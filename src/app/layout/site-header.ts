@@ -1,22 +1,28 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthStore } from '../core/auth/auth.store';
 
 @Component({
   selector: 'app-site-header',
-  imports: [RouterLink],
+  imports: [RouterLink, RouterLinkActive],
   template: `
     <header class="header">
       <a class="brand" routerLink="/">TrackBites</a>
-      @if (auth.isLoggedIn()) {
-        <nav aria-label="Main">
-          <ul>
+      <nav aria-label="Main">
+        <ul>
+          @if (auth.isLoggedIn()) {
             <li>
               <button type="button" class="btn btn-small" (click)="auth.logout()">Log out</button>
             </li>
-          </ul>
-        </nav>
-      }
+          } @else {
+            <li>
+              <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >Log in</a
+              >
+            </li>
+          }
+        </ul>
+      </nav>
     </header>
   `,
   styles: `
@@ -44,6 +50,17 @@ import { AuthStore } from '../core/auth/auth.store';
       list-style: none;
       margin: 0;
       padding: 0;
+    }
+    nav a {
+      color: var(--color-text);
+      font-weight: 600;
+      text-decoration: none;
+      padding: var(--space-1) 0;
+      border-bottom: 2px solid transparent;
+    }
+    nav a:hover,
+    nav a.active {
+      border-bottom-color: var(--color-primary);
     }
   `,
 })
