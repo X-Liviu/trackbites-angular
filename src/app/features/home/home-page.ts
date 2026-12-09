@@ -15,7 +15,8 @@ import { AuthStore } from '../../core/auth/auth.store';
         </p>
         @if (!auth.isLoggedIn()) {
           <div class="actions">
-            <a class="btn btn-primary" routerLink="/login">Log in</a>
+            <a class="btn btn-primary" routerLink="/signup">Create an account</a>
+            <a class="btn" routerLink="/login">Log in</a>
           </div>
         }
       </div>

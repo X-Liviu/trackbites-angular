@@ -134,6 +134,10 @@ a {
   padding: var(--space-4);
 }
 
+.muted {
+  color: var(--color-text-muted);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;

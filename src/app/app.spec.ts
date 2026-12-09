@@ -20,4 +20,14 @@ describe('App shell', () => {
     expect(skipLink?.getAttribute('href')).toBe('#main');
     expect(element.querySelector('main#main')).not.toBeNull();
   });
+
+  it('shows log in and sign up links to logged-out visitors', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
+      (a) => a.textContent?.trim(),
+    );
+    expect(links).toEqual(['Log in', 'Sign up']);
+  });
 });

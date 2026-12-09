@@ -3,7 +3,7 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../api/api-url';
-import { isSession, LoginCredentials, Session } from './auth.models';
+import { isSession, LoginCredentials, Session, SignupData } from './auth.models';
 
 const STORAGE_KEY = 'trackbites.session';
 
@@ -42,6 +42,11 @@ export class AuthStore {
   async login(credentials: LoginCredentials): Promise<void> {
     const session = await firstValueFrom(this.http.post<Session>(`${API_URL}/login`, credentials));
     this.setSession(session);
+  }
+
+  /** Creates the account only: the API returns no token, so the user logs in next. */
+  async signup(data: SignupData): Promise<void> {
+    await firstValueFrom(this.http.post(`${API_URL}/users`, data));
   }
 
   logout(): void {

@@ -20,6 +20,11 @@ import { AuthStore } from '../core/auth/auth.store';
                 >Log in</a
               >
             </li>
+            <li>
+              <a routerLink="/signup" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >Sign up</a
+              >
+            </li>
           }
         </ul>
       </nav>

@@ -14,6 +14,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login-page').then((m) => m.LoginPage),
   },
   {
+    path: 'signup',
+    title: 'Sign up · TrackBites',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/signup-page').then((m) => m.SignupPage),
+  },
+  {
     path: '**',
     title: 'Page not found · TrackBites',
     loadComponent: () => import('./features/not-found/not-found-page').then((m) => m.NotFoundPage),

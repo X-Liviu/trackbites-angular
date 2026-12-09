@@ -1,6 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-errors';
 import { AuthStore } from '../../core/auth/auth.store';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
@@ -8,7 +8,7 @@ import { FieldErrors } from '../../shared/ui/field-errors';
 
 @Component({
   selector: 'app-login-page',
-  imports: [FormField, FormRoot, FieldErrors],
+  imports: [FormField, FormRoot, FieldErrors, RouterLink],
   template: `
     <section class="page auth">
       <h1>Log in</h1>
@@ -54,6 +54,7 @@ import { FieldErrors } from '../../shared/ui/field-errors';
         <button type="submit" class="btn btn-primary" [disabled]="loginForm().submitting()">
           {{ loginForm().submitting() ? 'Logging in…' : 'Log in' }}
         </button>
+        <p class="muted">No account yet? <a routerLink="/signup">Sign up</a></p>
       </form>
     </section>
   `,

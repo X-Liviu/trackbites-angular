@@ -12,6 +12,13 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface SignupData {
+  name: string;
+  username: string;
+  email: string;
+  password: string;
+}
+
 /** localStorage can be edited by hand or hold an older shape, so check it before trusting it. */
 export function isSession(value: unknown): value is Session {
   if (typeof value !== 'object' || value === null) return false;
