@@ -19,3 +19,15 @@
   - `aria-atomic="true"` on the toast regions made screen readers repeat every visible toast. Removed.
 - **Checks.** axe: 0 violations on home and 404 (light, dark, mobile). Keyboard path through the skip link verified.
 - **Next.** Login and sign-up, domain helpers, catalog. Deploy before December 14.
+
+## 2026-12-09 · Login, sign-up and domain helpers
+
+- **Built.** Login and sign-up with Signal Forms, `guestGuard`, and tested nutrition and ISO week helpers.
+- **Decisions.**
+  - The submit button is never disabled: an invalid submit moves focus to the first invalid field. React disabled it without saying why.
+  - The password checklist is built from the backend's pattern. The React one accepted "#", which the API then rejected.
+  - Own ISO week maths in UTC instead of the `weeknumber` package, tested on 53-week years.
+- **AI mistakes.** After an invalid submit, focus stayed on the button: the agent used the error's `formField`, which is optional. Found with a Playwright check; fixed with `fieldTree().focusBoundControl()`.
+- **Stuck.** `mongodb-memory-server` could not start: Windows Smart App Control blocks its unsigned `mongod.exe`. The real API ran against MongoDB in Docker instead.
+- **Checks.** Against the real API: wrong password, duplicate username, new account then login, logout, guard. axe: 0 violations on both forms.
+- **Next.** Personal food catalog.
