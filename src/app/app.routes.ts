@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { guestGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -18,6 +18,12 @@ export const routes: Routes = [
     title: 'Sign up · TrackBites',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/signup-page').then((m) => m.SignupPage),
+  },
+  {
+    path: 'catalog',
+    title: 'My foods · TrackBites',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/catalog/catalog-page').then((m) => m.CatalogPage),
   },
   {
     path: '**',

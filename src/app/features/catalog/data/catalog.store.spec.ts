@@ -1,0 +1,52 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { EMPTY_FACTS } from '../../../domain/nutrition';
+import { CatalogFood } from './catalog.models';
+import { CatalogStore } from './catalog.store';
+
+const food = (id: string, name: string): CatalogFood => ({ id, name, nutritionFacts: EMPTY_FACTS });
+
+describe('CatalogStore', () => {
+  let store: CatalogStore;
+  let controller: HttpTestingController;
+
+  beforeEach(async () => {
+    // A stored session makes the resource fetch as soon as the store exists.
+    localStorage.setItem(
+      'trackbites.session',
+      JSON.stringify({ token: 'jwt-123', username: 'me', name: 'Me', since: 2025 }),
+    );
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    store = TestBed.inject(CatalogStore);
+    controller = TestBed.inject(HttpTestingController);
+    TestBed.tick();
+    controller.expectOne('/api/my-aliments').flush([food('2', 'oats'), food('1', 'Apple')]);
+    await TestBed.inject(ApplicationRef).whenStable();
+  });
+
+  afterEach(() => {
+    controller.verify();
+    localStorage.clear();
+  });
+
+  it('lists the foods by name, ignoring case', () => {
+    expect(store.foods().map((f) => f.name)).toEqual(['Apple', 'oats']);
+  });
+
+  it('removes a food at once and puts it back if the API refuses', async () => {
+    const removal = store.remove('1');
+    expect(store.foods().map((f) => f.id)).toEqual(['2']);
+
+    controller
+      .expectOne({ method: 'DELETE', url: '/api/my-aliments/1' })
+      .flush({ error: ['Aliment not found.'] }, { status: 404, statusText: 'Not Found' });
+
+    await expect(removal).rejects.toBeTruthy();
+    expect(store.foods().map((f) => f.id)).toEqual(['1', '2']);
+  });
+});

@@ -12,6 +12,11 @@ import { AuthStore } from '../core/auth/auth.store';
         <ul>
           @if (auth.isLoggedIn()) {
             <li>
+              <a routerLink="/catalog" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >My foods</a
+              >
+            </li>
+            <li>
               <button type="button" class="btn btn-small" (click)="auth.logout()">Log out</button>
             </li>
           } @else {

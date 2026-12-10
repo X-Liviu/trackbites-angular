@@ -126,6 +126,20 @@ a {
   padding: var(--space-5) var(--space-4) var(--space-6);
 }
 
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.page-header p {
+  color: var(--color-text-muted);
+  margin: 0;
+}
+
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -179,6 +193,15 @@ a {
   min-height: 2rem;
   padding: var(--space-1) var(--space-3);
   font-size: 0.875rem;
+}
+
+.btn-danger {
+  color: var(--color-danger);
+  border-color: currentColor;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
 }
 
 .btn-link {
@@ -243,6 +266,15 @@ input[aria-invalid='true'] {
   color: var(--color-warning);
 }
 
+/* Lists of entries (weeks, days, meals, foods) */
+.entry-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -259,4 +291,9 @@ input[aria-invalid='true'] {
   ::view-transition-new(*) {
     animation: none !important;
   }
+}
+
+/* Backdrop of CDK dialogs */
+.dialog-backdrop {
+  background: rgb(10 16 13 / 55%);
 }

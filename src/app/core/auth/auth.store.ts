@@ -27,7 +27,11 @@ function storeSession(session: Session | null): void {
   }
 }
 
-/** Owns the logged-in session, kept in localStorage so it survives a reload. */
+/**
+ * Owns the logged-in session, kept in localStorage so it survives a reload.
+ * Data stores derive their state from `token()`, so logging out (or switching user)
+ * resets them without extra wiring.
+ */
 @Service()
 export class AuthStore {
   private readonly http = inject(HttpClient);

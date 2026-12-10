@@ -31,3 +31,17 @@
 - **Stuck.** `mongodb-memory-server` could not start: Windows Smart App Control blocks its unsigned `mongod.exe`. The real API ran against MongoDB in Docker instead.
 - **Checks.** Against the real API: wrong password, duplicate username, new account then login, logout, guard. axe: 0 violations on both forms.
 - **Next.** Personal food catalog.
+
+## 2026-12-10 · Auto-login and food catalog
+
+- **Built.** Personal food catalog with search and a confirmed delete, `authGuard`, a CDK confirm dialog.
+- **Flaw I found reviewing sign-up.** New users were sent to /login to type the credentials again. They are now logged in at once; if that login fails (rate limit), they land on /login with a notice, not a form error.
+- **Decisions.**
+  - The catalog is an `httpResource` keyed on the token: it reloads per user and empties on logout with no extra code.
+  - Optimistic delete; on failure only that food is put back, not an old copy of the list.
+  - The dialog warns that logged entries will count 0 kcal: the API does not cascade (checked on the real API).
+- **AI mistakes.**
+  - The search box's `aria-controls` pointed to a list that is not rendered when empty. Found with axe.
+  - Food names were `h3` right under the `h1`. Found with axe on a filled catalog; now `h2`.
+- **Checks.** Real API: guard redirect, search, Escape and confirm, forced 500 rollback, a second user sees no foods. axe: 0 violations (light, dark, mobile, open dialog). 21 unit tests.
+- **Next.** Create and edit foods (moved from today), then the tracker state.
