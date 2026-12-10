@@ -44,7 +44,7 @@ export class AuthStore {
     this.setSession(session);
   }
 
-  /** Creates the account only: the API returns no token, so the user logs in next. */
+  /** Creates the account only: the API returns no token, so the sign-up page calls login() next. */
   async signup(data: SignupData): Promise<void> {
     await firstValueFrom(this.http.post(`${API_URL}/users`, data));
   }

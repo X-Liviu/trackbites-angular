@@ -163,12 +163,21 @@ export class SignupPage {
           const { name, username, email: mail, password } = field().value();
           try {
             await this.auth.signup({ name, username, email: mail, password });
-            this.notifications.success('Account created. You can log in now.');
-            await this.router.navigate(['/login']);
-            return undefined;
           } catch (error) {
             return { kind: 'server', message: apiErrorMessage(error) };
           }
+          // The user just typed these credentials: asking for them again on /login adds nothing.
+          try {
+            await this.auth.login({ email: mail, password });
+            this.notifications.success(`Welcome to TrackBites, ${name}!`);
+            await this.router.navigate(['/']);
+          } catch {
+            // The account exists even if this login fails (e.g. the login rate limit),
+            // so the form must not show an error that suggests retrying the sign-up.
+            this.notifications.info('Account created. Log in to continue.');
+            await this.router.navigate(['/login']);
+          }
+          return undefined;
         },
         onInvalid: focusFirstInvalid,
       },
