@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { EMPTY_FACTS } from '../../../domain/nutrition';
+import { EMPTY_FACTS, NutritionFacts } from '../../../domain/nutrition';
 import { CatalogFood } from './catalog.models';
 import { CatalogStore } from './catalog.store';
 
@@ -48,5 +48,28 @@ describe('CatalogStore', () => {
 
     await expect(removal).rejects.toBeTruthy();
     expect(store.foods().map((f) => f.id)).toEqual(['1', '2']);
+  });
+
+  it('sends only the changed nutrients, one after another', async () => {
+    const apple = food('1', 'Apple');
+    const saved = (facts: Partial<NutritionFacts>): CatalogFood => ({
+      ...apple,
+      nutritionFacts: { ...EMPTY_FACTS, ...facts },
+    });
+    const expectPut = async (body: Partial<NutritionFacts>) => {
+      // The next request starts in a microtask after the previous response.
+      await new Promise((resolve) => setTimeout(resolve));
+      const request = controller.expectOne({ method: 'PUT', url: '/api/my-aliments/1' });
+      expect(request.request.body).toEqual(body);
+      return request;
+    };
+
+    const update = store.updateFacts('1', { ...EMPTY_FACTS, kcal100G: 52, carbsG: 14 });
+    // expectOne also proves that the second request waits for the first.
+    (await expectPut({ kcal100G: 52 })).flush(saved({ kcal100G: 52 }));
+    (await expectPut({ carbsG: 14 })).flush(saved({ kcal100G: 52, carbsG: 14 }));
+    await update;
+
+    expect(store.byId().get('1')).toEqual(saved({ kcal100G: 52, carbsG: 14 }));
   });
 });
