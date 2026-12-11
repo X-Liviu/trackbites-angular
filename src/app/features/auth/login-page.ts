@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-errors';
@@ -48,10 +48,15 @@ import { FieldErrors } from '../../shared/ui/field-errors';
             [show]="loginForm.password().touched()"
           />
         </div>
-        @for (error of loginForm().errors(); track $index) {
-          <p class="form-error" role="alert">{{ error.message }}</p>
+        @if (serverError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
         }
-        <button type="submit" class="btn btn-primary" [disabled]="loginForm().submitting()">
+        <!-- Not disabled, which would drop keyboard focus; a second submit is ignored anyway. -->
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [attr.aria-disabled]="loginForm().submitting() || null"
+        >
           {{ loginForm().submitting() ? 'Logging in…' : 'Log in' }}
         </button>
         <p class="muted">No account yet? <a routerLink="/signup">Sign up</a></p>
@@ -73,6 +78,13 @@ export class LoginPage {
 
   private readonly model = signal({ email: '', password: '' });
 
+  // Not returned from the submit action: Signal Forms would count it as a validation error and
+  // block a second try until a field changes. Editing a field clears it.
+  protected readonly serverError = linkedSignal<unknown, string | null>({
+    source: this.model,
+    computation: () => null,
+  });
+
   protected readonly loginForm = form(
     this.model,
     (path) => {
@@ -82,15 +94,13 @@ export class LoginPage {
     },
     {
       submission: {
-        // Returning undefined means success; a returned error becomes a form-level error,
-        // shown above the submit button.
         action: async (field) => {
+          this.serverError.set(null);
           try {
             await this.auth.login(field().value());
             await this.router.navigate(['/']);
-            return undefined;
           } catch (error) {
-            return { kind: 'server', message: apiErrorMessage(error) };
+            this.serverError.set(apiErrorMessage(error));
           }
         },
         onInvalid: focusFirstInvalid,

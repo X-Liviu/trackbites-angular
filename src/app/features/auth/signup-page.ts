@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, linkedSignal, signal } from '@angular/core';
 import {
   email,
   form,
@@ -108,10 +108,15 @@ import { PasswordChecklist } from './password-checklist';
             [show]="signupForm.passwordRepeated().touched()"
           />
         </div>
-        @for (error of signupForm().errors(); track $index) {
-          <p class="form-error" role="alert">{{ error.message }}</p>
+        @if (serverError(); as message) {
+          <p class="form-error" role="alert">{{ message }}</p>
         }
-        <button type="submit" class="btn btn-primary" [disabled]="signupForm().submitting()">
+        <!-- Not disabled, which would drop keyboard focus; a second submit is ignored anyway. -->
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [attr.aria-disabled]="signupForm().submitting() || null"
+        >
           {{ signupForm().submitting() ? 'Creating account…' : 'Sign up' }}
         </button>
         <p class="muted">Already registered? <a routerLink="/login">Log in</a></p>
@@ -137,6 +142,13 @@ export class SignupPage {
     passwordRepeated: '',
   });
 
+  // Not returned from the submit action: Signal Forms would count it as a validation error and
+  // block a second try until a field changes. Editing a field clears it.
+  protected readonly serverError = linkedSignal<unknown, string | null>({
+    source: this.model,
+    computation: () => null,
+  });
+
   protected readonly signupForm = form(
     this.model,
     (path) => {
@@ -157,14 +169,15 @@ export class SignupPage {
     },
     {
       submission: {
-        // Same contract as the login form: undefined on success, a form-level error otherwise.
         action: async (field) => {
           // passwordRepeated stays in the browser: the API's Joi schema rejects unknown keys.
           const { name, username, email: mail, password } = field().value();
+          this.serverError.set(null);
           try {
             await this.auth.signup({ name, username, email: mail, password });
           } catch (error) {
-            return { kind: 'server', message: apiErrorMessage(error) };
+            this.serverError.set(apiErrorMessage(error));
+            return;
           }
           // The user just typed these credentials: asking for them again on /login adds nothing.
           try {
@@ -177,7 +190,6 @@ export class SignupPage {
             this.notifications.info('Account created. Log in to continue.');
             await this.router.navigate(['/login']);
           }
-          return undefined;
         },
         onInvalid: focusFirstInvalid,
       },
