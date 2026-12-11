@@ -36,8 +36,8 @@ interface Patch {
 
 /** Everything `mutate` needs to make one change. */
 interface Mutation<T> {
-  /** Id of the item that changes. Requests with the same key go one after another. */
-  key: string;
+  /** Id of the item that changes. */
+  itemId: string;
   /** If given, the change is shown at once, without waiting for the server. */
   optimistic?: (state: TrackerState) => TrackerState;
   request: () => Promise<T>;
@@ -79,11 +79,15 @@ export class TrackerStore {
   private readonly _year = signal(readStoredYear());
   readonly year = this._year.asReadonly();
 
-  /** Loads the year from the API, and again when the year or the user changes. */
-  private readonly resource = httpResource<TrackerState>(
-    () => (this.auth.token() ? { url: URL, params: { year: this._year() } } : undefined),
-    { parse: normalizeWeeks, defaultValue: EMPTY_STATE },
+  /** What to load. It is a new object each time the year or the user changes. */
+  private readonly request = computed(() =>
+    this.auth.token() ? { url: URL, params: { year: this._year() } } : undefined,
   );
+  /** Loads the year from the API, and again when `request` changes. */
+  private readonly resource = httpResource<TrackerState>(this.request, {
+    parse: normalizeWeeks,
+    defaultValue: EMPTY_STATE,
+  });
 
   // Both start from zero when the user logs in or out.
   private readonly patches = linkedSignal<string | null, readonly Patch[]>({
@@ -178,7 +182,7 @@ export class TrackerStore {
   async createWeek(numberWeek: number): Promise<string | null> {
     const year = this._year();
     const week = await this.mutate({
-      key: `year-${year}`,
+      itemId: `year-${year}`,
       request: () => this.post(URL, { numberWeek, year }),
       onSuccess: (created) => this.saveWeek(created),
       errorMessage: `Could not create week ${numberWeek}.`,
@@ -189,7 +193,7 @@ export class TrackerStore {
   /** Like the other delete methods, returns whether it worked. */
   async deleteWeek(weekId: string): Promise<boolean> {
     const result = await this.mutate({
-      key: weekId,
+      itemId: weekId,
       optimistic: (state) => trackerState.removeWeek(state, weekId),
       request: () => firstValueFrom(this.http.delete(`${URL}/${weekId}`)),
       onSuccess: () => this.commit((state) => trackerState.removeWeek(state, weekId)),
@@ -202,7 +206,7 @@ export class TrackerStore {
   /** Returns the id of the new day, or null if it could not be created. */
   async createDay(weekId: string, name: string): Promise<string | null> {
     const week = await this.mutate({
-      key: weekId,
+      itemId: weekId,
       request: () => this.post(`${URL}/${weekId}`, { name }),
       onSuccess: (updated) => this.saveWeek(updated),
       errorMessage: `Could not add ${name}.`,
@@ -213,7 +217,7 @@ export class TrackerStore {
 
   async deleteDay(dayId: string): Promise<boolean> {
     const result = await this.mutate({
-      key: dayId,
+      itemId: dayId,
       optimistic: (state) => trackerState.removeDay(state, dayId),
       request: () => firstValueFrom(this.http.delete(this.dayUrl(dayId))),
       onSuccess: () => this.commit((state) => trackerState.removeDay(state, dayId)),
@@ -231,7 +235,7 @@ export class TrackerStore {
       return null;
     }
     const week = await this.mutate({
-      key: dayId,
+      itemId: dayId,
       request: () => this.post(this.dayUrl(dayId), { name }),
       onSuccess: (updated) => this.saveWeek(updated),
       errorMessage: `Could not add ${name}.`,
@@ -241,7 +245,7 @@ export class TrackerStore {
 
   async deleteMeal(mealId: string): Promise<boolean> {
     const result = await this.mutate({
-      key: mealId,
+      itemId: mealId,
       optimistic: (state) => trackerState.removeMeal(state, mealId),
       request: () => firstValueFrom(this.http.delete(this.mealUrl(mealId))),
       onSuccess: () => this.commit((state) => trackerState.removeMeal(state, mealId)),
@@ -252,7 +256,7 @@ export class TrackerStore {
 
   async setCheat(mealId: string, cheat: boolean): Promise<void> {
     await this.mutate({
-      key: mealId,
+      itemId: mealId,
       optimistic: (state) => trackerState.setCheat(state, mealId, cheat),
       request: () => firstValueFrom(this.http.put<WeekDto>(this.mealUrl(mealId), { cheat })),
       onSuccess: (updated) => this.saveWeek(updated),
@@ -260,7 +264,7 @@ export class TrackerStore {
     });
   }
 
-  /** Copies a meal to another day. The API cannot copy, so it creates the meal and each food. */
+  /** Copies a meal to another day. The API cannot copy, so it is done step by step. */
   async copyMeal(mealId: string, targetDayId: string): Promise<boolean> {
     const meal = this.state().meals[mealId];
     if (!meal) return false;
@@ -269,17 +273,21 @@ export class TrackerStore {
       return false;
     }
     const result = await this.mutate({
-      key: targetDayId,
+      itemId: targetDayId,
       request: async () => {
         const foods = this.foodsOf(mealId, this.confirmed());
+        const cheat = this.confirmed().meals[mealId]?.cheat;
         const dayUrl = this.dayUrl(targetDayId);
         let week = await this.post(dayUrl, { name: meal.name });
         const newMealId = this.findMealId(week, targetDayId, meal.name);
         if (!newMealId) throw new Error('The copied meal was not found');
+        const newMealUrl = `${dayUrl}/${newMealId}`;
         for (const food of foods) {
-          week = await this.post(`${dayUrl}/${newMealId}`, newFoodBody(asNewFood(food)));
+          week = await this.post(newMealUrl, newFoodBody(asNewFood(food)));
         }
-        return week; // The last answer already has the meal with all its foods.
+        // A new meal is never a cheat meal: the API only lets us mark it afterwards.
+        if (cheat) week = await firstValueFrom(this.http.put<WeekDto>(newMealUrl, { cheat }));
+        return week; // The last answer already has the whole meal.
       },
       onSuccess: (updated) => this.saveWeek(updated),
       errorMessage: `Could not copy ${meal.name}.`,
@@ -297,7 +305,7 @@ export class TrackerStore {
       return false;
     }
     const result = await this.mutate({
-      key: mealId,
+      itemId: mealId,
       request: () => this.post(this.mealUrl(mealId), newFoodBody(food)),
       onSuccess: (updated) => this.saveWeek(updated),
       errorMessage: `Could not add ${food.name}.`,
@@ -307,7 +315,7 @@ export class TrackerStore {
 
   async setGrams(foodId: string, grams: number): Promise<void> {
     await this.mutate({
-      key: foodId,
+      itemId: foodId,
       optimistic: (state) => trackerState.setGrams(state, this.currentId(foodId), grams),
       request: () =>
         firstValueFrom(this.http.put<WeekDto>(this.foodUrl(this.currentId(foodId)), { grams })),
@@ -318,7 +326,7 @@ export class TrackerStore {
 
   async deleteFood(foodId: string): Promise<void> {
     await this.mutate({
-      key: foodId,
+      itemId: foodId,
       optimistic: (state) => trackerState.removeFood(state, this.currentId(foodId)),
       request: () => firstValueFrom(this.http.delete(this.foodUrl(this.currentId(foodId)))),
       onSuccess: () =>
@@ -339,7 +347,7 @@ export class TrackerStore {
       return;
     }
     await this.mutate({
-      key: foodId,
+      itemId: foodId,
       optimistic: (state) => trackerState.moveFood(state, this.currentId(foodId), targetMealId),
       request: async () => {
         const oldId = this.currentId(foodId);
@@ -373,10 +381,14 @@ export class TrackerStore {
     const patchId = this.nextPatchId++;
     const apply = mutation.optimistic;
     if (apply) this.patches.update((patches) => [...patches, { id: patchId, apply }]);
-    this.changePending(mutation.key, +1);
+    this.changePending(mutation.itemId, +1);
+    const request = this.request();
     try {
-      const result = await this.queue.run(mutation.key, mutation.request);
-      mutation.onSuccess(result);
+      const weekId = this.weekIdOf(this.currentId(mutation.itemId));
+      const result = await this.queue.run(weekId, mutation.request);
+      // If the user changed the year or logged out while waiting, this answer is for data that is
+      // no longer on screen.
+      if (this.request() === request) mutation.onSuccess(result);
       return result;
     } catch (error) {
       const reason = apiErrorMessage(error, '');
@@ -389,7 +401,7 @@ export class TrackerStore {
       // The patch goes away in both cases. On success `confirmed` already has the change, and
       // Angular has not drawn the screen in between, so nothing flickers.
       this.patches.update((patches) => patches.filter((patch) => patch.id !== patchId));
-      this.changePending(mutation.key, -1);
+      this.changePending(mutation.itemId, -1);
     }
   }
 
@@ -397,7 +409,10 @@ export class TrackerStore {
   private commit(change: (state: TrackerState) => TrackerState): void {
     // If the last load failed, there is no state to change.
     if (!this.resource.hasValue()) return;
+    const wasLoading = this.resource.isLoading();
     this.resource.set(change(this.resource.value()));
+    // `set` stops a load in progress, so it has to start again.
+    if (wasLoading) this.resource.reload();
   }
 
   /** The API answers most changes with the whole week. */
@@ -413,6 +428,18 @@ export class TrackerStore {
       else next.delete(key);
       return next;
     });
+  }
+
+  /**
+   * The week an item belongs to, going up from the food to its meal, its day and its week.
+   * Requests of the same week wait for each other: each answer brings the whole week, so an old
+   * answer arriving late would undo a newer change on screen.
+   */
+  private weekIdOf(id: string): string {
+    const { days, meals, foods } = this.confirmed();
+    const meal = meals[foods[id]?.mealId ?? id];
+    const day = days[meal?.dayId ?? id];
+    return day?.weekId ?? id; // Not a food, a meal or a day: it already is a week.
   }
 
   /** The current id of a food. A loop, because it may have been moved several times. */

@@ -100,4 +100,39 @@ describe('FoodForm', () => {
     const values = Array.from(element.querySelectorAll('input'), (input) => input.value);
     expect(values.slice(0, 2)).toEqual(['370', '13']);
   });
+
+  it.each([
+    ['of which saturated', '5', 'Saturated fat cannot exceed fat.'],
+    ['Protein', '-1', 'Cannot be negative.'],
+    ['Protein', '101', 'Cannot exceed 100 g.'],
+    ['Energy', '901', 'Cannot exceed 900 kcal.'],
+    ['Name', 'Jamón', 'Use letters without accents'],
+  ])('refuses %s = %s', async (label, value, message) => {
+    const saveAction = vi.fn().mockResolvedValue(undefined);
+    const { element, type, submit } = await setup(saveAction);
+    await type('Name', 'Food');
+    await type(label, value);
+    await submit();
+    expect(saveAction).not.toHaveBeenCalled();
+    expect(element.textContent).toContain(message);
+  });
+
+  it('removes extra spaces from the name', async () => {
+    const saveAction = vi.fn().mockResolvedValue(undefined);
+    const { type, submit } = await setup(saveAction);
+    await type('Name', ' Brown   rice ');
+    await submit();
+    expect((saveAction.mock.calls[0][0] as FoodFormValue).name).toBe('Brown rice');
+  });
+
+  it('is ready for another food after adding one', async () => {
+    const { element, type, submit } = await setup(vi.fn().mockResolvedValue(undefined));
+    await type('Name', 'Rice');
+    await type('Energy', '350');
+    await submit();
+    const values = Array.from(element.querySelectorAll('input'), (input) => input.value);
+    expect(values.slice(0, 2)).toEqual(['', '0']);
+    // Empty, but without errors: the user has not touched it yet.
+    expect(element.querySelector('.errors')).toBeNull();
+  });
 });

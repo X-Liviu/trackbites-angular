@@ -15,9 +15,9 @@ import { FoodForm, FoodFormValue } from './food-form';
           <h2>{{ food().name }}</h2>
           <p class="facts">
             <strong>{{ food().nutritionFacts.kcal100G | number: '1.0-1' }} kcal</strong>
-            <span>P {{ food().nutritionFacts.proteinG | number: '1.0-1' }} g</span>
-            <span>C {{ food().nutritionFacts.carbsG | number: '1.0-1' }} g</span>
-            <span>F {{ food().nutritionFacts.fatG | number: '1.0-1' }} g</span>
+            <span>Protein {{ food().nutritionFacts.proteinG | number: '1.0-1' }} g</span>
+            <span>Carbs {{ food().nutritionFacts.carbsG | number: '1.0-1' }} g</span>
+            <span>Fat {{ food().nutritionFacts.fatG | number: '1.0-1' }} g</span>
             <span class="muted">per 100 g</span>
           </p>
         </div>

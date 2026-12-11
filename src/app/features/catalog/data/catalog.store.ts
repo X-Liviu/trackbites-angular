@@ -42,7 +42,7 @@ export class CatalogStore {
 
   async create(name: string, nutritionFacts: NutritionFacts): Promise<CatalogFood> {
     const food = await firstValueFrom(this.http.post<CatalogFood>(URL, { name, nutritionFacts }));
-    this.resource.update((foods) => [...(foods ?? []), food]);
+    this.resource.update((foods) => [...foods, food]);
     return food;
   }
 
@@ -69,17 +69,17 @@ export class CatalogStore {
   async remove(id: string): Promise<void> {
     const removed = this.byId().get(id);
     if (!removed) return;
-    this.resource.update((foods) => (foods ?? []).filter((food) => food.id !== id));
+    this.resource.update((foods) => foods.filter((food) => food.id !== id));
     try {
       await firstValueFrom(this.http.delete(`${URL}/${id}`));
     } catch (error) {
       // Re-insert only this food, so other changes made meanwhile are kept.
-      this.resource.update((foods) => [...(foods ?? []), removed]);
+      this.resource.update((foods) => [...foods, removed]);
       throw error;
     }
   }
 
   private replace(food: CatalogFood): void {
-    this.resource.update((foods) => (foods ?? []).map((f) => (f.id === food.id ? food : f)));
+    this.resource.update((foods) => foods.map((f) => (f.id === food.id ? food : f)));
   }
 }

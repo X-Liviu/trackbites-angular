@@ -1,4 +1,11 @@
-import { dateOfWeekday, isoWeekOf, isoWeekStart, weekdayIndex, weeksInYear } from './iso-week';
+import {
+  dateOfWeekday,
+  isoWeekOf,
+  isoWeekStart,
+  weekdayIndex,
+  weekRange,
+  weeksInYear,
+} from './iso-week';
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -6,6 +13,11 @@ describe('ISO week helpers', () => {
   it('finds the Monday of a week', () => {
     expect(iso(isoWeekStart(2026, 1))).toBe('2025-12-29');
     expect(iso(isoWeekStart(2026, 48))).toBe('2026-11-23');
+  });
+
+  it('gives the first and the last day of a week', () => {
+    const { start, end } = weekRange(2026, 1);
+    expect([iso(start), iso(end)]).toEqual(['2025-12-29', '2026-01-04']);
   });
 
   it('assigns early January days to the previous ISO year when needed', () => {

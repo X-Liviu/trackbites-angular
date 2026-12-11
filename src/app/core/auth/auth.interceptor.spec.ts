@@ -66,4 +66,29 @@ describe('authInterceptor', () => {
     await expect(call).rejects.toBeTruthy();
     expect(auth.isLoggedIn()).toBe(true);
   });
+
+  it('never sends the token to another website', async () => {
+    await logIn();
+    void firstValueFrom(http.get('https://example.com/api/foods'));
+    const req = controller.expectOne('https://example.com/api/foods');
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush([]);
+  });
+
+  it('keeps a new session when the old token is rejected late', async () => {
+    await logIn();
+    const call = firstValueFrom(http.get('/api/my-aliments'));
+    auth.logout();
+    const login = auth.login({ email: 'me@example.com', password: 'secret' });
+    controller
+      .expectOne('/api/login')
+      .flush({ token: 'jwt-456', username: 'me', name: 'Me', since: 2025 });
+    await login;
+
+    controller
+      .expectOne('/api/my-aliments')
+      .flush({ error: ['token expired'] }, { status: 401, statusText: 'Unauthorized' });
+    await expect(call).rejects.toBeTruthy();
+    expect(auth.token()).toBe('jwt-456');
+  });
 });

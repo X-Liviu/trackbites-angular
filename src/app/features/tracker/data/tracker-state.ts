@@ -90,27 +90,19 @@ export function setCheat(state: TrackerState, mealId: string, cheat: boolean): T
   return { ...state, meals: { ...state.meals, [mealId]: { ...meal, cheat } } };
 }
 
-/** Moves a food to another meal: at position `index`, or at the end if there is none. */
-export function moveFood(
-  state: TrackerState,
-  foodId: string,
-  targetMealId: string,
-  index?: number,
-): TrackerState {
+/** Moves a food to the end of another meal. */
+export function moveFood(state: TrackerState, foodId: string, targetMealId: string): TrackerState {
   const food = state.foods[foodId];
   const source = food ? state.meals[food.mealId] : undefined;
   const target = state.meals[targetMealId];
   if (!food || !source || !target || source.id === target.id) return state;
-
-  const targetIds = [...target.foodIds];
-  targetIds.splice(index ?? targetIds.length, 0, foodId);
   return {
     ...state,
     foods: { ...state.foods, [foodId]: { ...food, mealId: targetMealId } },
     meals: {
       ...state.meals,
       [source.id]: { ...source, foodIds: source.foodIds.filter((id) => id !== foodId) },
-      [target.id]: { ...target, foodIds: targetIds },
+      [target.id]: { ...target, foodIds: [...target.foodIds, foodId] },
     },
   };
 }

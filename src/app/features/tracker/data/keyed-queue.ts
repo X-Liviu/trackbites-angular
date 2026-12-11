@@ -1,7 +1,7 @@
 /**
- * Makes requests about the same item wait for each other. If the user changes a food to 50 g and
- * then to 80 g, both requests could cross on the way and 50 g could be saved last. With the food's
- * id as the key they go one at a time, in order. Requests with different keys do not wait.
+ * Makes requests about the same thing wait for each other. If the user changes a food to 50 g and
+ * then to 80 g, both requests could cross on the way and 50 g could be saved last. With the same
+ * key they go one at a time, in order. Requests with different keys do not wait.
  */
 export class KeyedQueue {
   /** The last task of each key: the next one starts when it ends. */

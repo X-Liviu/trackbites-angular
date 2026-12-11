@@ -45,3 +45,21 @@
   - Food names were `h3` right under the `h1`. Found with axe on a filled catalog; now `h2`.
 - **Checks.** Real API: guard redirect, search, Escape and confirm, forced 500 rollback, a second user sees no foods. axe: 0 violations (light, dark, mobile, open dialog). 21 unit tests.
 - **Next.** Create and edit foods (moved from today), then the tracker state.
+
+## 2026-12-11 · Editing foods, tracker core and a full review
+
+- **Built.** Create and edit catalog foods. The core of the tracker, still without pages: state, totals and `TrackerStore`.
+- **Full review.** Before the tracker pages, I had the agent review every commit so far. Found and fixed:
+  - Login and sign-up could not be sent again after a server error.
+  - Pressing Enter twice on Delete removed a food. The dialog now focuses Cancel.
+  - Accessibility: keyboard focus lost in four places, input borders below 3:1 (axe does not check it), a spinner that blinked with reduced motion.
+  - Weak tests: of 45 lines broken on purpose, the tests noticed 3. After adding 70 tests, they noticed all 33 of a second round.
+- **Decisions.**
+  - Screen = confirmed state + pending changes. If a request fails only its change goes away; restoring a copy would undo the others too.
+  - Moving a food is create + delete, as the API has no move: if it fails halfway the food is duplicated, never lost.
+- **AI mistakes.**
+  - Editing a food lost the typed values halfway through a save: the API changes one nutrient per request, and each answer reset the form.
+  - Requests waited in line per food, but each answer brings the whole week, so a late one could bring back a deleted food. Now they wait per week.
+  - Changing the year during a request showed a week of the old year in the new one.
+- **Checks.** Real API; axe: 0 violations on every page (light and dark); 127 unit tests.
+- **Next.** Week, day and meal pages, then the deploy.

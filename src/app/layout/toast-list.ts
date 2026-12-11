@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { NotificationStore } from '../core/notifications/notification.store';
+import { focusMain } from '../shared/a11y/focus-main';
 
 /**
  * Two live regions: errors interrupt the screen reader, other messages wait their turn.
@@ -14,7 +15,7 @@ import { NotificationStore } from '../core/notifications/notification.store';
         @for (toast of errors(); track toast.id) {
           <div class="toast toast-error">
             <span>{{ toast.message }}</span>
-            <button type="button" class="btn-link" (click)="store.dismiss(toast.id)">
+            <button type="button" class="btn-link" (click)="dismiss(toast.id)">
               Dismiss<span class="visually-hidden"> message</span>
             </button>
           </div>
@@ -24,7 +25,7 @@ import { NotificationStore } from '../core/notifications/notification.store';
         @for (toast of others(); track toast.id) {
           <div class="toast" [class.toast-success]="toast.kind === 'success'">
             <span>{{ toast.message }}</span>
-            <button type="button" class="btn-link" (click)="store.dismiss(toast.id)">
+            <button type="button" class="btn-link" (click)="dismiss(toast.id)">
               Dismiss<span class="visually-hidden"> message</span>
             </button>
           </div>
@@ -68,11 +69,16 @@ import { NotificationStore } from '../core/notifications/notification.store';
   `,
 })
 export class ToastList {
-  protected readonly store = inject(NotificationStore);
+  private readonly store = inject(NotificationStore);
   protected readonly errors = computed(() =>
     this.store.toasts().filter((toast) => toast.kind === 'error'),
   );
   protected readonly others = computed(() =>
     this.store.toasts().filter((toast) => toast.kind !== 'error'),
   );
+
+  protected dismiss(id: number): void {
+    focusMain();
+    this.store.dismiss(id);
+  }
 }

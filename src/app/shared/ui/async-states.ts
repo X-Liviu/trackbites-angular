@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { focusMain } from '../a11y/focus-main';
 
 /** Shown while data loads. `role="status"` makes screen readers announce it once. */
 @Component({
@@ -42,7 +43,7 @@ export class LoadingState {
   template: `
     <div class="state card" role="alert">
       <p class="message">{{ message() }}</p>
-      <button type="button" class="btn" (click)="retry.emit()">Try again</button>
+      <button type="button" class="btn" (click)="tryAgain()">Try again</button>
     </div>
   `,
   styles: `
@@ -62,6 +63,11 @@ export class LoadingState {
 export class ErrorState {
   readonly message = input.required<string>();
   readonly retry = output();
+
+  protected tryAgain(): void {
+    focusMain();
+    this.retry.emit();
+  }
 }
 
 /** Shown when a list has nothing to display yet. Projects a call to action. */

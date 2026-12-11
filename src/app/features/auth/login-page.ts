@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, linkedSignal, signal } from '@angular/core';
 import { email, form, FormField, FormRoot, required } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
@@ -100,7 +101,11 @@ export class LoginPage {
             await this.auth.login(field().value());
             await this.router.navigate(['/']);
           } catch (error) {
-            this.serverError.set(apiErrorMessage(error));
+            // The API says "invalid username or password", but here people log in with their e-mail.
+            const wrongCredentials = error instanceof HttpErrorResponse && error.status === 401;
+            this.serverError.set(
+              wrongCredentials ? 'Wrong e-mail or password.' : apiErrorMessage(error),
+            );
           }
         },
         onInvalid: focusFirstInvalid,

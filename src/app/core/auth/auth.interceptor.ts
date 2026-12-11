@@ -20,7 +20,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (isApiRequest && token && isTokenError(error)) auth.expireSession();
+      // Only if it is still the same session: the user may have logged in again meanwhile.
+      const sameSession = token !== null && auth.token() === token;
+      if (isApiRequest && sameSession && isTokenError(error)) auth.expireSession();
       return throwError(() => error);
     }),
   );

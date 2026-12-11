@@ -8,10 +8,10 @@ export interface Toast {
   message: string;
 }
 
-// Errors stay longer: they usually need to be read and acted on. Every toast can also be dismissed.
-const DURATION_MS: Record<ToastKind, number> = { success: 3500, info: 4000, error: 7000 };
+// Errors have no time: they stay until the user dismisses them, so nobody misses one.
+const DURATION_MS: Record<ToastKind, number | null> = { success: 3500, info: 4000, error: null };
 
-/** Global, short-lived messages shown by the toast list in the app shell. */
+/** Global messages shown by the toast list in the app shell. */
 @Service()
 export class NotificationStore {
   private nextId = 1;
@@ -37,7 +37,12 @@ export class NotificationStore {
 
   private show(kind: ToastKind, message: string): void {
     const id = this.nextId++;
-    this._toasts.update((toasts) => [...toasts, { id, kind, message }]);
-    setTimeout(() => this.dismiss(id), DURATION_MS[kind]);
+    // A repeated message replaces the old one, so the same error does not pile up.
+    this._toasts.update((toasts) => [
+      ...toasts.filter((toast) => toast.message !== message),
+      { id, kind, message },
+    ]);
+    const duration = DURATION_MS[kind];
+    if (duration !== null) setTimeout(() => this.dismiss(id), duration);
   }
 }

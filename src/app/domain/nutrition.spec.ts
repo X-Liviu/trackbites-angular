@@ -28,6 +28,12 @@ describe('nutrition helpers', () => {
       carbs: 50,
       fat: 0,
     });
+    // 9 g of each: 36 + 36 + 81 kcal.
+    expect(macroEnergySplit({ kcal: 0, protein: 9, carbs: 9, fat: 9 })).toEqual({
+      protein: 24,
+      carbs: 24,
+      fat: 53,
+    });
     expect(macroEnergySplit({ kcal: 0, protein: 0, carbs: 0, fat: 0 }).fat).toBe(0);
   });
 });

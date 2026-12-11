@@ -49,14 +49,17 @@ import { FoodForm, FoodFormValue } from './ui/food-form';
           </div>
           <!-- role=status announces the new count while the user types in the search box. -->
           <p class="muted" id="catalog-count" role="status">
-            {{ filtered().length }} of {{ store.foods().length }} foods
+            {{ matchCount() }} of {{ store.foods().length }} foods
           </p>
           <ul class="entry-list" id="catalog-results">
-            @for (food of filtered(); track food.id) {
-              <li>
+            <!-- Foods that do not match are only hidden: removing one would also remove its edit
+                 form, with everything the user typed in it. -->
+            @for (food of store.foods(); track food.id) {
+              <li [hidden]="!matches(food)">
                 <app-catalog-item [food]="food" [saveAction]="update" (deleted)="remove($event)" />
               </li>
-            } @empty {
+            }
+            @if (matchCount() === 0) {
               <li><app-empty-state [title]="'No foods match “' + query() + '”'" /></li>
             }
           </ul>
@@ -89,12 +92,9 @@ export class CatalogPage {
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly query = signal('');
-  protected readonly filtered = computed(() => {
-    const query = this.query().trim().toLowerCase();
-    return query
-      ? this.store.foods().filter((food) => food.name.toLowerCase().includes(query))
-      : this.store.foods();
-  });
+  protected readonly matchCount = computed(
+    () => this.store.foods().filter((food) => this.matches(food)).length,
+  );
 
   /** Starts open and only the user closes it, so several foods can be added in a row. */
   protected readonly addOpen = signal(true);
@@ -109,6 +109,11 @@ export class CatalogPage {
     await this.store.updateFacts(id, value.nutritionFacts);
     this.notifications.success(`${value.name} updated.`);
   };
+
+  /** True if the name contains the search text. With no text, every food matches. */
+  protected matches(food: CatalogFood): boolean {
+    return food.name.toLowerCase().includes(this.query().trim().toLowerCase());
+  }
 
   protected onSearch(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);

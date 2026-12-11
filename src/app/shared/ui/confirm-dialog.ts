@@ -18,6 +18,8 @@ export interface ConfirmOptions {
       <h2 id="confirm-title">{{ data.title }}</h2>
       <p id="confirm-message">{{ data.message }}</p>
       <div class="actions">
+        <!-- Cancel goes first because the dialog focuses its first button: pressing Enter by
+             mistake must never delete anything. -->
         <button type="button" class="btn" (click)="ref.close(false)">Cancel</button>
         <button
           type="button"
@@ -25,7 +27,6 @@ export interface ConfirmOptions {
           [class.btn-primary]="!data.danger"
           [class.btn-danger]="data.danger"
           (click)="ref.close(true)"
-          cdkFocusInitial
         >
           {{ data.confirmText }}
         </button>

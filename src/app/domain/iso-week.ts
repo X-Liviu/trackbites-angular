@@ -1,7 +1,8 @@
 /**
  * ISO-8601 week helpers. Weeks start on Monday and week 1 is the week that
  * contains January 4th. All arithmetic is done in UTC so time zones and
- * daylight saving changes cannot shift a date by one day.
+ * daylight saving changes cannot shift a date by one day. For the same reason,
+ * the dates returned here must also be shown in UTC.
  */
 
 export const WEEKDAYS = [
@@ -34,6 +35,7 @@ export function isoWeekStart(year: number, week: number): Date {
 export function isoWeekOf(date: Date): IsoWeek {
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
   const weekday = (new Date(day).getUTCDay() + 6) % 7;
+  // A week that falls in two years belongs to the year of its Thursday, its middle day.
   const thursday = new Date(day + (3 - weekday) * DAY_MS);
   const year = thursday.getUTCFullYear();
   const week =

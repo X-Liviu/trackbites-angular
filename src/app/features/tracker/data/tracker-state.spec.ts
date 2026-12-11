@@ -1,6 +1,17 @@
 import { OATS, OATS_FACTS, sampleWeek } from '../../../../testing/tracker-fixtures';
-import { mergeWeek, moveFood, removeDay, removeFood, setGrams } from './tracker-state';
-import { computeTotals } from './tracker-totals';
+import {
+  findFoodByName,
+  mealPath,
+  mergeWeek,
+  moveFood,
+  removeDay,
+  removeFood,
+  removeMeal,
+  removeWeek,
+  setCheat,
+  setGrams,
+} from './tracker-state';
+import { compareDays, computeTotals } from './tracker-totals';
 import { normalizeWeeks } from './tracker.dto';
 
 const catalog = new Map([[OATS.id, OATS]]);
@@ -62,5 +73,51 @@ describe('tracker state', () => {
     const edited = setGrams(removeFood(state, 'f-banana'), 'f-oats', 999);
     const merged = mergeWeek(edited, sampleWeek());
     expect(merged).toEqual(state);
+  });
+
+  it('removes a meal with its foods', () => {
+    const next = removeMeal(state, 'm-breakfast');
+    expect(next.days['d-mon'].mealIds).toEqual(['m-lunch']);
+    expect(Object.keys(next.foods)).toEqual(['f-pizza']);
+  });
+
+  it('removes a week with everything inside', () => {
+    expect(removeWeek(state, 'w1')).toEqual({ weeks: {}, days: {}, meals: {}, foods: {} });
+  });
+
+  it('marks and unmarks a cheat meal', () => {
+    const marked = setCheat(state, 'm-lunch', true);
+    expect(marked.meals['m-lunch'].cheat).toBe(true);
+    expect(setCheat(marked, 'm-lunch', false)).toEqual(state);
+  });
+
+  it('changes nothing if the id does not exist or the food is already there', () => {
+    expect(removeFood(state, 'nope')).toBe(state);
+    expect(removeMeal(state, 'nope')).toBe(state);
+    expect(removeDay(state, 'nope')).toBe(state);
+    expect(removeWeek(state, 'nope')).toBe(state);
+    expect(setGrams(state, 'nope', 1)).toBe(state);
+    expect(setCheat(state, 'nope', true)).toBe(state);
+    expect(moveFood(state, 'f-oats', 'nope')).toBe(state);
+    expect(moveFood(state, 'f-oats', 'm-breakfast')).toBe(state);
+  });
+
+  it('finds where a meal is, and a food by its name', () => {
+    expect(mealPath(state, 'm-dinner')).toEqual({ weekId: 'w1', dayId: 'd-tue' });
+    expect(mealPath(state, 'nope')).toBeNull();
+    expect(findFoodByName(state, 'm-breakfast', 'Banana')).toBe('f-banana');
+    expect(findFoodByName(state, 'm-lunch', 'Banana')).toBeUndefined();
+  });
+
+  it('sorts the days from Monday to Sunday, with other names at the end', () => {
+    const names = ['Zero day', 'Sunday', 'Cheat day', 'Monday', 'Wednesday'];
+    const days = names.map((name) => ({ id: name, weekId: 'w1', name, mealIds: [] }));
+    expect(days.sort(compareDays).map((day) => day.name)).toEqual([
+      'Monday',
+      'Wednesday',
+      'Sunday',
+      'Cheat day',
+      'Zero day',
+    ]);
   });
 });

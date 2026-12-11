@@ -17,8 +17,8 @@ describe('apiErrorMessages', () => {
     ]);
   });
 
-  it('explains a network failure instead of showing a generic message', () => {
-    expect(apiErrorMessage(httpError(0, null))).toContain('Cannot reach the server');
+  it.each([0, 502, 503, 504])('explains that the API cannot be reached (status %i)', (status) => {
+    expect(apiErrorMessage(httpError(status, '<html>'))).toContain('Cannot reach the server');
   });
 
   it('falls back when the body has no usable message', () => {

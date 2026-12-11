@@ -7,6 +7,7 @@
   --color-text: #17201c;
   --color-text-muted: #4a5751;
   --color-border: #cfd8d2;
+  --color-border-strong: #748279; /* for inputs: WCAG asks for 3:1 against the background */
   --color-primary: #1d6b40;
   --color-primary-hover: #165533;
   --color-primary-soft: #e2f1e7;
@@ -49,6 +50,7 @@
     --color-text: #e8eee9;
     --color-text-muted: #aab7b0;
     --color-border: #36433c;
+    --color-border-strong: #7a8b82;
     --color-primary: #5cc28a;
     --color-primary-hover: #7bd3a2;
     --color-primary-soft: #1f3a2b;
@@ -234,7 +236,7 @@ input {
   width: 100%;
   min-height: 2.5rem;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
   background: var(--color-surface);
   color: var(--color-text);
@@ -281,6 +283,7 @@ input[aria-invalid='true'] {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important; /* without it the spinner blinks forever */
     transition-duration: 0.01ms !important;
   }
 }

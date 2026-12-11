@@ -1,7 +1,24 @@
-/** Same rules the backend enforces with Joi, so the user sees errors before submitting. */
+/*
+ * Same rules as the backend, so the user sees the errors before sending the form.
+ *
+ * How to read them: `^` and `$` are the start and the end, so the whole text must match.
+ * `(?=...)` is a check: it looks ahead to see if something is there, without moving forward.
+ */
+
+/**
+ * 2–50 characters, with at least two letters (À-ÖØ-öø-ÿ are the accented ones). It must be made of
+ * words joined by one space, apostrophe or hyphen, such as "Anne-Marie O'Neill".
+ */
 export const NAME_PATTERN =
   /^(?=.{2,50}$)(?=(?:.*[A-Za-zÀ-ÖØ-öø-ÿ]){2,})[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['\-\s][A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
+
+/** 3–20 letters, numbers, dots, underscores or hyphens. */
 export const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,20}$/;
+
+/**
+ * Four checks (a lowercase letter, an uppercase letter, a number and a symbol), and then at least
+ * 8 characters, all of them letters, numbers or those symbols.
+ */
 export const PASSWORD_PATTERN =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
 

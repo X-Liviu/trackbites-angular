@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthStore } from '../../../core/auth/auth.store';
 import { EMPTY_FACTS, NutritionFacts } from '../../../domain/nutrition';
 import { CatalogFood } from './catalog.models';
 import { CatalogStore } from './catalog.store';
@@ -20,7 +21,11 @@ describe('CatalogStore', () => {
       JSON.stringify({ token: 'jwt-123', username: 'me', name: 'Me', since: 2025 }),
     );
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([{ path: 'login', children: [] }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     store = TestBed.inject(CatalogStore);
     controller = TestBed.inject(HttpTestingController);
@@ -71,5 +76,30 @@ describe('CatalogStore', () => {
     await update;
 
     expect(store.byId().get('1')).toEqual(saved({ kcal100G: 52, carbsG: 14 }));
+  });
+
+  it('adds a new food to the list', async () => {
+    const creation = store.create('Banana', EMPTY_FACTS);
+    const request = controller.expectOne({ method: 'POST', url: '/api/my-aliments' });
+    expect(request.request.body).toEqual({ name: 'Banana', nutritionFacts: EMPTY_FACTS });
+    request.flush(food('3', 'Banana'));
+    await creation;
+    expect(store.foods().map((f) => f.name)).toEqual(['Apple', 'Banana', 'oats']);
+  });
+
+  it('explains why the list could not be loaded', async () => {
+    store.reload();
+    TestBed.tick();
+    controller.expectOne('/api/my-aliments').flush(null, { status: 500, statusText: 'Error' });
+    await TestBed.inject(ApplicationRef).whenStable();
+    expect(store.errorMessage()).toBe('Could not load your foods.');
+    expect(store.foods()).toEqual([]);
+  });
+
+  it('empties when the user logs out, without asking the API again', async () => {
+    TestBed.inject(AuthStore).logout();
+    await TestBed.inject(ApplicationRef).whenStable();
+    // controller.verify() in afterEach checks that no request was sent.
+    expect(store.foods()).toEqual([]);
   });
 });

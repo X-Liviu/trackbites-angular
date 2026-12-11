@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { App } from './app';
 
 describe('App shell', () => {
@@ -8,7 +8,7 @@ describe('App shell', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient()],
+      providers: [provideRouter([{ path: '**', children: [] }]), provideHttpClient()],
     }).compileComponents();
   });
 
@@ -29,5 +29,15 @@ describe('App shell', () => {
       (a) => a.textContent?.trim(),
     );
     expect(links).toEqual(['Log in', 'Sign up']);
+  });
+
+  it('moves the focus to the content on a new page, but not on the first one', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/first');
+    expect(document.activeElement).toBe(document.body);
+    await router.navigateByUrl('/second');
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('main');
   });
 });

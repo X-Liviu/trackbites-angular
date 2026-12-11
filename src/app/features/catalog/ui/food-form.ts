@@ -22,9 +22,12 @@ export interface FoodFormValue {
   nutritionFacts: NutritionFacts;
 }
 
-// Same limits as the backend's Joi schema, so most mistakes are caught before the request.
+// Same rule as the backend, so most mistakes are caught before the request.
 const CATALOG_NAME = /^[a-zA-Z0-9\s\-.,()%]+$/;
-const MAX_VALUE = 9999.99;
+
+// 100 g of food cannot have more than 100 g of anything, and pure fat has about 900 kcal.
+const MAX_GRAMS = 100;
+const MAX_KCAL = 900;
 
 // The add form and several edit forms can share a page: each needs its own element ids.
 let nextFormId = 1;
@@ -161,12 +164,13 @@ export class FoodForm {
       minLength(path.name, 2, { message: 'Use at least 2 characters.' });
       maxLength(path.name, 30, { message: 'Use at most 30 characters.' });
       pattern(path.name, CATALOG_NAME, {
-        message: 'Use letters, numbers, spaces and - . , ( ) % only.',
+        message: 'Use letters without accents, numbers, spaces and - . , ( ) % only.',
       });
-      for (const { key } of NUTRIENT_FIELDS) {
+      for (const { key, unit } of NUTRIENT_FIELDS) {
+        const limit = unit === 'kcal' ? MAX_KCAL : MAX_GRAMS;
         required(path.nutritionFacts[key], { message: 'Enter a number (0 if none).' });
         min(path.nutritionFacts[key], 0, { message: 'Cannot be negative.' });
-        max(path.nutritionFacts[key], MAX_VALUE, { message: `Cannot exceed ${MAX_VALUE}.` });
+        max(path.nutritionFacts[key], limit, { message: `Cannot exceed ${limit} ${unit}.` });
       }
       // The API does not check these two; on a food label the "of which" part cannot exceed its whole.
       validate(path.nutritionFacts.sugarG, ({ value, valueOf }) =>
@@ -184,8 +188,10 @@ export class FoodForm {
       submission: {
         action: async (field) => {
           this.serverError.set(null);
+          const { name, nutritionFacts } = field().value();
           try {
-            await this.saveAction()(field().value());
+            // The API refuses names with two spaces in a row when the food is added to a meal.
+            await this.saveAction()({ name: name.trim().replace(/\s+/g, ' '), nutritionFacts });
           } catch (error) {
             this.serverError.set(apiErrorMessage(error));
             return;

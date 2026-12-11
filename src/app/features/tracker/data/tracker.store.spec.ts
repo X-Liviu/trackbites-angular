@@ -114,21 +114,71 @@ describe('TrackerStore', () => {
     expect(lastToast()).toBe('Could not change the grams. Value cannot exceed 9999.99');
   });
 
-  it('does not undo a change that succeeded while another one failed', async () => {
+  it('does not undo the other changes when one fails', async () => {
     const grams = store.setGrams('f-oats', 100);
     const removal = store.deleteFood('f-banana');
     expect(dayKcal()).toBe(400); // 400 kcal of oats, banana gone
 
     await settle();
-    // The delete succeeds first, then the grams change fails.
-    expectRequest('DELETE', `${BASE}/m-breakfast/f-banana`).flush(null, DELETED);
-    await removal;
     expectRequest('PUT', `${BASE}/m-breakfast/f-oats`).flush({ error: ['nope'] }, FAIL);
     await grams;
-
-    expect(store.state().foods['f-banana']).toBeUndefined();
-    expect(kcalOf('f-oats')).toBe(200);
+    // Only the grams go back: the banana is still gone.
     expect(dayKcal()).toBe(200);
+
+    await settle();
+    expectRequest('DELETE', `${BASE}/m-breakfast/f-banana`).flush(null, DELETED);
+    await removal;
+    expect(dayKcal()).toBe(200);
+  });
+
+  it('sends the changes of one week one by one, even if they are about different items', async () => {
+    // Each answer is the whole week: an old one arriving late would bring the banana back.
+    const grams = store.setGrams('f-oats', 100);
+    const removal = store.deleteFood('f-banana');
+    await settle();
+    const put = expectRequest('PUT', `${BASE}/m-breakfast/f-oats`);
+    http.expectNone((req) => req.method === 'DELETE');
+    put.flush(weekWith((w) => (w.days[0].meals[0].aliments[0].grams = 100)));
+    await grams;
+
+    await settle();
+    expectRequest('DELETE', `${BASE}/m-breakfast/f-banana`).flush(null, DELETED);
+    await removal;
+    expect(store.foodsOf('m-breakfast').map((food) => food.id)).toEqual(['f-oats']);
+  });
+
+  it('ignores an answer that arrives after the user changed the year', async () => {
+    const grams = store.setGrams('f-oats', 100);
+    await settle();
+    const put = expectRequest('PUT', `${BASE}/m-breakfast/f-oats`);
+    store.setYear(2025);
+    TestBed.tick();
+    const load = http.expectOne((req) => req.url === '/api/weeks');
+    put.flush(sampleWeek());
+    await grams;
+    load.flush([]);
+    await settle();
+    expect(store.weeks()).toEqual([]);
+  });
+
+  it('loads the year again if a change is confirmed while it was loading', async () => {
+    const cheat = store.setCheat('m-dinner', false);
+    await settle();
+    const put = expectRequest('PUT', '/api/weeks/w1/d-tue/m-dinner');
+    const unmarked = weekWith((w) => (w.days[1].meals[0].cheat = false));
+
+    store.reload();
+    TestBed.tick();
+    const oldLoad = http.expectOne((req) => req.url === '/api/weeks');
+    put.flush(unmarked);
+    await cheat;
+    expect(store.state().meals['m-dinner']?.cheat).toBe(false);
+
+    TestBed.tick();
+    expect(oldLoad.cancelled).toBe(true);
+    http.expectOne((req) => req.url === '/api/weeks').flush([unmarked]);
+    await settle();
+    expect(store.state().meals['m-dinner']?.cheat).toBe(false);
   });
 
   it('sends two quick edits of the same food in order, never in parallel', async () => {
@@ -323,6 +373,23 @@ describe('TrackerStore', () => {
     );
     expect(await copy).toBe(true);
     expect(store.totals().meals.get('m-copy')?.kcal).toBe(300);
+  });
+
+  it('copies the cheat mark of a meal too', async () => {
+    const copy = store.copyMeal('m-dinner', 'd-mon');
+    await settle();
+    const copied = (w: WeekDto, cheat: boolean) =>
+      w.days[0].meals.push({ id: 'm-copy', name: 'Dinner', cheat, day: 'd-mon', aliments: [] });
+    expectRequest('POST', BASE).flush(weekWith((w) => copied(w, false)));
+    await settle();
+    expectRequest('POST', `${BASE}/m-copy`).flush(weekWith((w) => copied(w, false)));
+
+    await settle();
+    const mark = expectRequest('PUT', `${BASE}/m-copy`);
+    expect(mark.request.body).toEqual({ cheat: true });
+    mark.flush(weekWith((w) => copied(w, true)));
+    expect(await copy).toBe(true);
+    expect(store.state().meals['m-copy']?.cheat).toBe(true);
   });
 
   it('counts 0 for a food deleted from the catalog', async () => {

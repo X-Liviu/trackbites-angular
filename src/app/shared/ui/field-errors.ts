@@ -11,7 +11,7 @@ import { ValidationError } from '@angular/forms/signals';
     @if (show() && errors().length > 0) {
       <ul class="errors">
         @for (error of errors(); track $index) {
-          <li>{{ error.message ?? 'Invalid value' }}</li>
+          <li>{{ error.message ?? messageFor(error) }}</li>
         }
       </ul>
     }
@@ -33,4 +33,9 @@ export class FieldErrors {
   readonly errors = input.required<readonly ValidationError[]>();
   /** Pages pass `touched()`, so a form does not open already full of errors. */
   readonly show = input(true);
+
+  /** Angular sends the "parse" error, with no message, when a number box has "1e" or "-" in it. */
+  protected messageFor(error: ValidationError): string {
+    return error.kind === 'parse' ? 'Enter a valid number.' : 'Invalid value.';
+  }
 }
