@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Totals } from '../../../domain/nutrition';
 import { MacroSummary } from '../../../shared/ui/macro-summary';
 import { Day } from '../data/tracker.models';
@@ -7,11 +8,13 @@ import { Day } from '../data/tracker.models';
 /** One day in the week view: its date, totals and number of meals. */
 @Component({
   selector: 'app-day-card',
-  imports: [DatePipe, MacroSummary],
+  imports: [RouterLink, DatePipe, MacroSummary],
   template: `
     <article class="card">
       <div class="top">
-        <h3>{{ day().name }}</h3>
+        <h3>
+          <a [routerLink]="['/weeks', day().weekId, day().id]">{{ day().name }}</a>
+        </h3>
         <button type="button" class="btn btn-small btn-danger" (click)="deleted.emit(day())">
           Delete<span class="visually-hidden"> {{ day().name }}</span>
         </button>

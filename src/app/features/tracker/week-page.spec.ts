@@ -34,6 +34,7 @@ describe('WeekPage', () => {
     expect(summary).toContain('2 logged days · average 450 kcal per day');
 
     expect(dayNames()).toEqual(['Monday', 'Tuesday']);
+    expect(element.querySelector('app-day-card a')?.getAttribute('href')).toBe('/weeks/w1/d-mon');
     const [monday, tuesday] = texts('app-day-card');
     expect(monday).toContain('23 November');
     expect(monday).toContain('300 kcal');
