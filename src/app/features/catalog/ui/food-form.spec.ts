@@ -133,6 +133,6 @@ describe('FoodForm', () => {
     const values = Array.from(element.querySelectorAll('input'), (input) => input.value);
     expect(values.slice(0, 2)).toEqual(['', '0']);
     // Empty, but without errors: the user has not touched it yet.
-    expect(element.querySelector('.errors')).toBeNull();
+    expect(element.querySelector('.errors li')).toBeNull();
   });
 });

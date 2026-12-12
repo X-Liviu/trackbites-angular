@@ -1,4 +1,4 @@
-import { Component, inject, linkedSignal, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import {
   email,
   form,
@@ -13,112 +13,61 @@ import { apiErrorMessage } from '../../core/api/api-errors';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationStore } from '../../core/notifications/notification.store';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
-import { FieldErrors } from '../../shared/ui/field-errors';
+import { FormFieldBlock } from '../../shared/forms/form-field';
+import { serverError } from '../../shared/forms/server-error';
+import { SubmitButton } from '../../shared/forms/submit-button';
 import { MESSAGES, NAME_PATTERN, PASSWORD_PATTERN, USERNAME_PATTERN } from './account-rules';
 import { PasswordChecklist } from './password-checklist';
 
 @Component({
   selector: 'app-signup-page',
-  imports: [FormField, FormRoot, FieldErrors, PasswordChecklist, RouterLink],
+  imports: [FormField, FormRoot, FormFieldBlock, SubmitButton, PasswordChecklist, RouterLink],
   template: `
     <section class="page auth">
       <h1>Create an account</h1>
       <form class="form card" [formRoot]="signupForm">
-        <div class="field">
-          <label for="signup-name">Name</label>
-          <input
-            id="signup-name"
-            autocomplete="name"
-            [formField]="signupForm.name"
-            [attr.aria-invalid]="signupForm.name().touched() && signupForm.name().invalid()"
-            aria-describedby="signup-name-errors"
-          />
-          <app-field-errors
-            id="signup-name-errors"
-            [errors]="signupForm.name().errors()"
-            [show]="signupForm.name().touched()"
-          />
-        </div>
-        <div class="field">
-          <label for="signup-username">Username</label>
-          <input
-            id="signup-username"
-            autocomplete="username"
-            [formField]="signupForm.username"
-            [attr.aria-invalid]="signupForm.username().touched() && signupForm.username().invalid()"
-            aria-describedby="signup-username-errors"
-          />
-          <app-field-errors
-            id="signup-username-errors"
-            [errors]="signupForm.username().errors()"
-            [show]="signupForm.username().touched()"
-          />
-        </div>
-        <div class="field">
-          <label for="signup-email">E-mail</label>
+        <app-form-field label="Name">
+          <input id="signup-name" autocomplete="name" [formField]="signupForm.name" />
+        </app-form-field>
+        <app-form-field label="Username">
+          <input id="signup-username" autocomplete="username" [formField]="signupForm.username" />
+        </app-form-field>
+        <app-form-field label="E-mail">
           <input
             id="signup-email"
             type="email"
             autocomplete="email"
             [formField]="signupForm.email"
-            [attr.aria-invalid]="signupForm.email().touched() && signupForm.email().invalid()"
-            aria-describedby="signup-email-errors"
           />
-          <app-field-errors
-            id="signup-email-errors"
-            [errors]="signupForm.email().errors()"
-            [show]="signupForm.email().touched()"
-          />
-        </div>
-        <div class="field">
-          <label for="signup-password">Password</label>
+        </app-form-field>
+        <app-form-field label="Password" describedBy="signup-password-rules">
           <input
             id="signup-password"
             type="password"
             autocomplete="new-password"
             [formField]="signupForm.password"
-            [attr.aria-invalid]="signupForm.password().touched() && signupForm.password().invalid()"
-            aria-describedby="signup-password-rules signup-password-errors"
           />
           <app-password-checklist
             id="signup-password-rules"
             [password]="signupForm.password().value()"
           />
-          <app-field-errors
-            id="signup-password-errors"
-            [errors]="signupForm.password().errors()"
-            [show]="signupForm.password().touched()"
-          />
-        </div>
-        <div class="field">
-          <label for="signup-repeat">Repeat password</label>
+        </app-form-field>
+        <app-form-field label="Repeat password">
           <input
             id="signup-repeat"
             type="password"
             autocomplete="new-password"
             [formField]="signupForm.passwordRepeated"
-            [attr.aria-invalid]="
-              signupForm.passwordRepeated().touched() && signupForm.passwordRepeated().invalid()
-            "
-            aria-describedby="signup-repeat-errors"
           />
-          <app-field-errors
-            id="signup-repeat-errors"
-            [errors]="signupForm.passwordRepeated().errors()"
-            [show]="signupForm.passwordRepeated().touched()"
-          />
-        </div>
+        </app-form-field>
         @if (serverError(); as message) {
           <p class="form-error" role="alert">{{ message }}</p>
         }
-        <!-- Not disabled, which would drop keyboard focus; a second submit is ignored anyway. -->
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [attr.aria-disabled]="signupForm().submitting() || null"
-        >
-          {{ signupForm().submitting() ? 'Creating account…' : 'Sign up' }}
-        </button>
+        <app-submit-button
+          label="Sign up"
+          busyLabel="Creating account…"
+          [busy]="signupForm().submitting()"
+        />
         <p class="muted">Already registered? <a routerLink="/login">Log in</a></p>
       </form>
     </section>
@@ -142,12 +91,7 @@ export class SignupPage {
     passwordRepeated: '',
   });
 
-  // Not returned from the submit action: Signal Forms would count it as a validation error and
-  // block a second try until a field changes. Editing a field clears it.
-  protected readonly serverError = linkedSignal<unknown, string | null>({
-    source: this.model,
-    computation: () => null,
-  });
+  protected readonly serverError = serverError(this.model);
 
   protected readonly signupForm = form(
     this.model,

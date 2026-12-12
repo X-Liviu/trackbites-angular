@@ -14,7 +14,9 @@ import {
 import { apiErrorMessage } from '../../../core/api/api-errors';
 import { EMPTY_FACTS, NUTRIENT_FIELDS, NutritionFacts } from '../../../domain/nutrition';
 import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
-import { FieldErrors } from '../../../shared/ui/field-errors';
+import { FormFieldBlock } from '../../../shared/forms/form-field';
+import { serverError } from '../../../shared/forms/server-error';
+import { SubmitButton } from '../../../shared/forms/submit-button';
 import { CatalogFood } from '../data/catalog.models';
 
 export interface FoodFormValue {
@@ -29,57 +31,29 @@ const CATALOG_NAME = /^[a-zA-Z0-9\s\-.,()%]+$/;
 const MAX_GRAMS = 100;
 const MAX_KCAL = 900;
 
-// The add form and several edit forms can share a page: each needs its own element ids.
-let nextFormId = 1;
-
 /** Create or edit a catalog food. In edit mode the name is fixed (the API cannot rename). */
 @Component({
   selector: 'app-food-form',
-  imports: [FormField, FormRoot, FieldErrors],
+  imports: [FormField, FormRoot, FormFieldBlock, SubmitButton],
   template: `
     <form class="form" [formRoot]="foodForm">
       @if (!food()) {
-        <div class="field">
-          <label [for]="uid + '-name'">Name</label>
-          <input
-            [id]="uid + '-name'"
-            [formField]="foodForm.name"
-            [attr.aria-invalid]="foodForm.name().touched() && foodForm.name().invalid()"
-            [attr.aria-describedby]="uid + '-name-errors'"
-          />
-          <app-field-errors
-            [id]="uid + '-name-errors'"
-            [errors]="foodForm.name().errors()"
-            [show]="foodForm.name().touched()"
-          />
-        </div>
+        <app-form-field label="Name">
+          <input [formField]="foodForm.name" />
+        </app-form-field>
       }
       <fieldset>
         <legend>Nutrition facts per 100 g</legend>
         <div class="facts">
           @for (nutrient of nutrients; track nutrient.key) {
-            <div class="field">
-              <label [for]="uid + '-' + nutrient.key"
-                >{{ nutrient.label }} ({{ nutrient.unit }})</label
-              >
+            <app-form-field [label]="nutrient.label + ' (' + nutrient.unit + ')'">
               <input
-                [id]="uid + '-' + nutrient.key"
                 type="number"
                 inputmode="decimal"
                 step="any"
                 [formField]="foodForm.nutritionFacts[nutrient.key]"
-                [attr.aria-invalid]="
-                  foodForm.nutritionFacts[nutrient.key]().touched() &&
-                  foodForm.nutritionFacts[nutrient.key]().invalid()
-                "
-                [attr.aria-describedby]="uid + '-' + nutrient.key + '-errors'"
               />
-              <app-field-errors
-                [id]="uid + '-' + nutrient.key + '-errors'"
-                [errors]="foodForm.nutritionFacts[nutrient.key]().errors()"
-                [show]="foodForm.nutritionFacts[nutrient.key]().touched()"
-              />
-            </div>
+            </app-form-field>
           }
         </div>
       </fieldset>
@@ -87,14 +61,7 @@ let nextFormId = 1;
         <p class="form-error" role="alert">{{ message }}</p>
       }
       <div class="actions">
-        <!-- Not disabled, which would drop keyboard focus; a second submit is ignored anyway. -->
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [attr.aria-disabled]="foodForm().submitting() || null"
-        >
-          {{ foodForm().submitting() ? 'Saving…' : submitLabel() }}
-        </button>
+        <app-submit-button [label]="submitLabel()" [busy]="foodForm().submitting()" />
         @if (food()) {
           <button type="button" class="btn" (click)="cancelled.emit()">Cancel</button>
         }
@@ -132,7 +99,6 @@ export class FoodForm {
   readonly saveAction = input.required<(value: FoodFormValue) => Promise<void>>();
   readonly cancelled = output();
 
-  protected readonly uid = `food-form-${nextFormId++}`;
   protected readonly nutrients = NUTRIENT_FIELDS;
 
   private readonly foodId = computed(() => this.food()?.id);
@@ -150,12 +116,7 @@ export class FoodForm {
     },
   });
 
-  // Not returned from the submit action: Signal Forms would count it as a validation error and
-  // block a second try until a field changes. Editing a field clears it.
-  protected readonly serverError = linkedSignal<unknown, string | null>({
-    source: this.model,
-    computation: () => null,
-  });
+  protected readonly serverError = serverError(this.model);
 
   protected readonly foodForm = form(
     this.model,
