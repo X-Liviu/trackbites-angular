@@ -38,6 +38,9 @@ describe('DayPage', () => {
     expect(texts('app-breadcrumbs a')).toEqual(['Weeks', 'Week 48']);
     expect(texts('.summary app-macro-summary strong')).toEqual(['300 kcal']);
     expect(texts('app-meal-card h3')).toEqual(['Breakfast', 'Lunch']);
+    expect(element.querySelector('#meal-m-breakfast a')?.getAttribute('href')).toBe(
+      '/weeks/w1/d-mon/m-breakfast',
+    );
     expect(texts('app-meal-card .amount')).toEqual(['50 g · 200 kcal', '100 kcal']);
     // Breakfast and Lunch already exist, so they are not suggested.
     expect(

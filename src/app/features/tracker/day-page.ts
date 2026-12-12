@@ -7,6 +7,7 @@ import { NotificationStore } from '../../core/notifications/notification.store';
 import { dateOfWeekday } from '../../domain/iso-week';
 import { ZERO_TOTALS } from '../../domain/nutrition';
 import { focusMain } from '../../shared/a11y/focus-main';
+import { cleanName } from '../../shared/forms/clean-name';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
 import { FormFieldBlock } from '../../shared/forms/form-field';
 import { SubmitButton } from '../../shared/forms/submit-button';
@@ -19,11 +20,6 @@ import { TrackerStore } from './data/tracker.store';
 import { FoodMove, MealCard, MealCopy } from './ui/meal-card';
 
 const MEAL_SUGGESTIONS = ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner'];
-
-/** "  Late   lunch " → "Late lunch". */
-function cleanName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ');
-}
 
 @Component({
   selector: 'app-day-page',
@@ -96,6 +92,7 @@ function cleanName(name: string): string {
                 <li>
                   <app-meal-card
                     [meal]="meal"
+                    [weekId]="weekId()"
                     [foods]="store.foodsOf(meal.id)"
                     [totals]="store.totals()"
                     [moveOptions]="moveOptions()"

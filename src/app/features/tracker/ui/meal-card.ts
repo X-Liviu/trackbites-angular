@@ -1,6 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ZERO_TOTALS } from '../../../domain/nutrition';
 import { MacroSummary } from '../../../shared/ui/macro-summary';
 import { TrackerTotals } from '../data/tracker-totals';
@@ -27,13 +28,13 @@ export interface MealCopy {
  */
 @Component({
   selector: 'app-meal-card',
-  imports: [CdkDropList, CdkDrag, CdkDragHandle, DecimalPipe, MacroSummary],
+  imports: [CdkDropList, CdkDrag, CdkDragHandle, RouterLink, DecimalPipe, MacroSummary],
   template: `
     <article class="card meal" [class.cheat]="meal().cheat">
       <header class="head">
         <!-- tabindex="-1": the day page moves the focus here after a food is moved in. -->
         <h3 [id]="'meal-' + meal().id" tabindex="-1">
-          {{ meal().name }}
+          <a [routerLink]="link()">{{ meal().name }}</a>
           @if (meal().cheat) {
             <span class="badge badge-warning">cheat meal</span>
           }
@@ -88,11 +89,14 @@ export interface MealCopy {
             }
           </li>
         } @empty {
-          <li class="empty">No foods yet. Drag one here from another meal.</li>
+          <li class="empty">No foods yet. Add some, or drag one here from another meal.</li>
         }
       </ul>
 
       <footer class="actions">
+        <a class="btn btn-small" [routerLink]="link()"
+          >Add foods<span class="visually-hidden"> to {{ meal().name }}</span></a
+        >
         <label class="check">
           <input
             type="checkbox"
@@ -224,6 +228,7 @@ export interface MealCopy {
 })
 export class MealCard {
   readonly meal = input.required<Meal>();
+  readonly weekId = input.required<string>();
   readonly foods = input.required<readonly LoggedFood[]>();
   readonly totals = input.required<TrackerTotals>();
   /** Every meal of the week, as "Tuesday · Dinner". */
@@ -238,6 +243,13 @@ export class MealCard {
   readonly deleted = output<Meal>();
 
   protected readonly zero = ZERO_TOTALS;
+  /** The meal page, where its foods are added and their grams changed. */
+  protected readonly link = computed(() => [
+    '/weeks',
+    this.weekId(),
+    this.meal().dayId,
+    this.meal().id,
+  ]);
   /** Where a food of this meal can go: every other meal of the week. */
   protected readonly targets = computed(() =>
     this.moveOptions().filter((option) => option.mealId !== this.meal().id),

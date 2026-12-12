@@ -38,6 +38,11 @@ export const routes: Routes = [
         title: 'Day · TrackBites',
         loadComponent: () => import('./features/tracker/day-page').then((m) => m.DayPage),
       },
+      {
+        path: ':weekId/:dayId/:mealId',
+        title: 'Meal · TrackBites',
+        loadComponent: () => import('./features/tracker/meal-page').then((m) => m.MealPage),
+      },
     ],
   },
   {

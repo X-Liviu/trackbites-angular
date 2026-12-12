@@ -63,3 +63,20 @@
   - Changing the year during a request showed a week of the old year in the new one.
 - **Checks.** Real API; axe: 0 violations on every page (light and dark); 127 unit tests.
 - **Next.** Week, day and meal pages, then the deploy.
+
+## 2026-12-12 · Week, day and meal pages
+
+- **Built.** Shared form pieces (a field with its label and errors, a send button). Then the pages: weeks list and week, day with drag and drop between meals, and meal with an add-food form and a grams editor. After logging in, you go back to the page you asked for.
+- **Decisions.**
+  - The send button is never disabled while sending, only marked with `aria-disabled`: a disabled button loses the keyboard focus.
+  - Drag and drop has no keyboard support, so each food also has a Move select and button. The selects never act alone: on Windows, the arrow keys already change a closed select.
+- **Found and fixed.**
+  - The API accepts week 2.5, and week 53 in years with 52. The form now checks both.
+  - Meal and food names with only spaces got past `required`. Names are now tidied before they are checked.
+  - "Not found" pages without an `<h1>` (axe).
+- **AI mistakes.**
+  - The "Move to" and "Copy to" selects acted on change, so one arrow key could copy a meal on the server.
+  - Focus fell to `<body>` after deleting from a card, adding the 7th day or moving a food to another day. The last one was found by breaking the code on purpose.
+  - The "moved" message for screen readers was read even when the move was refused.
+- **Checks.** Real API in the browser, with real mouse dragging; axe: 0 violations, light and dark; 320 px wide; 193 unit tests, which noticed 57 of 58 lines broken on purpose.
+- **Next.** Goals, charts and profile, then the deploy.

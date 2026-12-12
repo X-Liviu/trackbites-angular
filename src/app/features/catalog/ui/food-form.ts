@@ -13,6 +13,7 @@ import {
 } from '@angular/forms/signals';
 import { apiErrorMessage } from '../../../core/api/api-errors';
 import { EMPTY_FACTS, NUTRIENT_FIELDS, NutritionFacts } from '../../../domain/nutrition';
+import { cleanName } from '../../../shared/forms/clean-name';
 import { focusFirstInvalid } from '../../../shared/forms/focus-first-invalid';
 import { FormFieldBlock } from '../../../shared/forms/form-field';
 import { serverError } from '../../../shared/forms/server-error';
@@ -152,7 +153,7 @@ export class FoodForm {
           const { name, nutritionFacts } = field().value();
           try {
             // The API refuses names with two spaces in a row when the food is added to a meal.
-            await this.saveAction()({ name: name.trim().replace(/\s+/g, ' '), nutritionFacts });
+            await this.saveAction()({ name: cleanName(name), nutritionFacts });
           } catch (error) {
             this.serverError.set(apiErrorMessage(error));
             return;

@@ -4,6 +4,7 @@ import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { NotificationStore } from '../app/core/notifications/notification.store';
+import { CatalogFood } from '../app/features/catalog/data/catalog.models';
 import { WeekDto } from '../app/features/tracker/data/tracker.dto';
 import { ConfirmService } from '../app/shared/ui/confirm-dialog';
 import { OATS, sampleWeek } from './tracker-fixtures';
@@ -13,6 +14,8 @@ import { OATS, sampleWeek } from './tracker-fixtures';
 interface PageOptions {
   /** What the API answers for 2026. */
   weeks?: WeekDto[];
+  /** The user's food catalog. */
+  catalog?: CatalogFood[];
   /** The page inputs, such as the ids that come from the URL. */
   inputs?: Record<string, unknown>;
   /** What the user answers in the confirm dialogs. */
@@ -20,7 +23,7 @@ interface PageOptions {
 }
 
 export async function openTrackerPage<T>(component: Type<T>, options: PageOptions = {}) {
-  const { weeks = [sampleWeek()], inputs = {}, confirmed = true } = options;
+  const { weeks = [sampleWeek()], catalog = [OATS], inputs = {}, confirmed = true } = options;
   localStorage.setItem(
     'trackbites.session',
     JSON.stringify({ token: 't', username: 'me', name: 'Me', since: 2025 }),
@@ -53,7 +56,7 @@ export async function openTrackerPage<T>(component: Type<T>, options: PageOption
   };
 
   TestBed.tick();
-  http.expectOne('/api/my-aliments').flush([OATS]);
+  http.expectOne('/api/my-aliments').flush(catalog);
   http.expectOne((req) => req.url === '/api/weeks').flush(weeks);
   await settle();
 
