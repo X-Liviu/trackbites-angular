@@ -4,6 +4,7 @@ import { email, form, FormField, FormRoot, required } from '@angular/forms/signa
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-errors';
 import { AuthStore } from '../../core/auth/auth.store';
+import { safeReturnUrl } from '../../core/auth/return-url';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
 import { FormFieldBlock } from '../../shared/forms/form-field';
 import { serverError } from '../../shared/forms/server-error';
@@ -54,6 +55,8 @@ export class LoginPage {
 
   /** Bound from `?expired=1`, which `AuthStore.expireSession()` adds when the API rejects the token. */
   readonly expired = input<string>();
+  /** Bound from `?returnUrl=`: the page the user wanted before being sent here. */
+  readonly returnUrl = input<string>();
 
   private readonly model = signal({ email: '', password: '' });
 
@@ -72,7 +75,7 @@ export class LoginPage {
           this.serverError.set(null);
           try {
             await this.auth.login(field().value());
-            await this.router.navigate(['/']);
+            await this.router.navigateByUrl(safeReturnUrl(this.returnUrl()));
           } catch (error) {
             // The API says "invalid username or password", but here people log in with their e-mail.
             const wrongCredentials = error instanceof HttpErrorResponse && error.status === 401;

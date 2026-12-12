@@ -11,6 +11,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api/api-errors';
 import { AuthStore } from '../../core/auth/auth.store';
+import { HOME_AFTER_LOGIN } from '../../core/auth/return-url';
 import { NotificationStore } from '../../core/notifications/notification.store';
 import { focusFirstInvalid } from '../../shared/forms/focus-first-invalid';
 import { FormFieldBlock } from '../../shared/forms/form-field';
@@ -127,7 +128,7 @@ export class SignupPage {
           try {
             await this.auth.login({ email: mail, password });
             this.notifications.success(`Welcome to TrackBites, ${name}!`);
-            await this.router.navigate(['/']);
+            await this.router.navigate([HOME_AFTER_LOGIN]);
           } catch {
             // The account exists even if this login fails (e.g. the login rate limit),
             // so the form must not show an error that suggests retrying the sign-up.

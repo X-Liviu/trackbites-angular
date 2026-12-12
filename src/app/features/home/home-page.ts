@@ -13,12 +13,14 @@ import { AuthStore } from '../../core/auth/auth.store';
           Log foods into meals, see calories and macros add up for each day and week, and compare
           them with your own goals.
         </p>
-        @if (!auth.isLoggedIn()) {
-          <div class="actions">
+        <div class="actions">
+          @if (auth.isLoggedIn()) {
+            <a class="btn btn-primary" routerLink="/weeks">Go to my weeks</a>
+          } @else {
             <a class="btn btn-primary" routerLink="/signup">Create an account</a>
             <a class="btn" routerLink="/login">Log in</a>
-          </div>
-        }
+          }
+        </div>
       </div>
       <ul class="features">
         <li class="card">

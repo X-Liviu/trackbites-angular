@@ -20,6 +20,22 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/signup-page').then((m) => m.SignupPage),
   },
   {
+    path: 'weeks',
+    canActivate: [authGuard],
+    children: [
+      {
+        path: '',
+        title: 'My weeks · TrackBites',
+        loadComponent: () => import('./features/tracker/weeks-page').then((m) => m.WeeksPage),
+      },
+      {
+        path: ':weekId',
+        title: 'Week · TrackBites',
+        loadComponent: () => import('./features/tracker/week-page').then((m) => m.WeekPage),
+      },
+    ],
+  },
+  {
     path: 'catalog',
     title: 'My foods · TrackBites',
     canActivate: [authGuard],

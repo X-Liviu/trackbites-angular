@@ -54,6 +54,9 @@ describe('AuthStore', () => {
     store.expireSession();
     store.expireSession();
     expect(store.isLoggedIn()).toBe(false);
-    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/login'], { queryParams: { expired: 1 } });
+    // The test router is on "/": after logging in again, the user comes back there.
+    expect(navigate).toHaveBeenCalledExactlyOnceWith(['/login'], {
+      queryParams: { expired: 1, returnUrl: '/' },
+    });
   });
 });

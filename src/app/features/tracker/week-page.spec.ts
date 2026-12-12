@@ -1,0 +1,118 @@
+import { WEEKDAYS } from '../../domain/iso-week';
+import { sampleWeek } from '../../../testing/tracker-fixtures';
+import { closeTrackerPage, openTrackerPage } from '../../../testing/tracker-page';
+import { WeekDto } from './data/tracker.dto';
+import { WeekPage } from './week-page';
+
+/** Week 48 with the given days and no meals. */
+function weekWithDays(names: readonly string[]): WeekDto {
+  const days = names.map((name) => ({ id: `d-${name}`, name, week: 'w1', meals: [] }));
+  return { id: 'w1', year: 2026, numberWeek: 48, days };
+}
+
+describe('WeekPage', () => {
+  async function setup(options: { weekId?: string; weeks?: WeekDto[]; confirmed?: boolean } = {}) {
+    const { weekId = 'w1', ...rest } = options;
+    const page = await openTrackerPage(WeekPage, { ...rest, inputs: { weekId } });
+    const dayNames = () => page.texts('app-day-card h3');
+    return { ...page, dayNames };
+  }
+
+  afterEach(() => closeTrackerPage());
+
+  it('shows the week, where it is, and its days in order with their totals', async () => {
+    const { element, texts, dayNames } = await setup();
+    expect(texts('h1')).toEqual(['Week 48, 2026']);
+    expect(element.querySelector('.page-header p')?.textContent).toContain(
+      'Monday 23 Nov – Sunday 29 Nov',
+    );
+    expect(texts('app-breadcrumbs a')).toEqual(['Weeks']);
+    expect(texts('app-breadcrumbs [aria-current="page"]')).toEqual(['Week 48']);
+
+    const summary = element.querySelector('.summary')?.textContent?.replace(/\s+/g, ' ');
+    expect(summary).toContain('900 kcal');
+    expect(summary).toContain('2 logged days · average 450 kcal per day');
+
+    expect(dayNames()).toEqual(['Monday', 'Tuesday']);
+    const [monday, tuesday] = texts('app-day-card');
+    expect(monday).toContain('23 November');
+    expect(monday).toContain('300 kcal');
+    expect(monday).toContain('2 meals');
+    expect(monday).not.toContain('cheat meal');
+    expect(tuesday).toContain('1 meal');
+    expect(tuesday).toContain('cheat meal');
+  });
+
+  it('offers only the free weekdays and adds the one picked', async () => {
+    const { texts, choose, submit, expectRequest, settle, dayNames, field, toasts } = await setup();
+    expect(texts('.add-day option')).toEqual([
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
+
+    await choose('.add-day select', 'Friday');
+    await submit('.add-day');
+    const request = expectRequest('POST', '/api/weeks/w1');
+    expect(request.request.body).toEqual({ name: 'Friday' });
+    const updated = sampleWeek();
+    updated.days.push({ id: 'd-fri', name: 'Friday', week: 'w1', meals: [] });
+    request.flush(updated);
+    await settle();
+
+    expect(dayNames()).toEqual(['Monday', 'Tuesday', 'Friday']);
+    expect(toasts()).toEqual(['Friday added.']);
+    expect(field<HTMLSelectElement>('.add-day select').value).toBe('Wednesday');
+  });
+
+  it('hides the form once the 7 days exist, and moves the focus to the page', async () => {
+    const sixDays = WEEKDAYS.slice(0, 6);
+    const { submit, expectRequest, settle, element } = await setup({
+      weeks: [weekWithDays(sixDays)],
+    });
+    await submit('.add-day');
+    expectRequest('POST', '/api/weeks/w1').flush(weekWithDays(WEEKDAYS));
+    await settle();
+
+    expect(element.querySelector('.add-day')).toBeNull();
+    expect(element.textContent).toContain('All 7 days are logged.');
+    expect(document.activeElement?.id).toBe('main');
+  });
+
+  it('deletes a day after asking, and moves the focus to the page', async () => {
+    const { press, expectRequest, settle, dayNames, toasts } = await setup();
+    await press('Delete Tuesday');
+    expect(dayNames()).toEqual(['Monday']);
+    expect(document.activeElement?.id).toBe('main');
+
+    expectRequest('DELETE', '/api/weeks/w1/d-tue').flush(null, { status: 204, statusText: '' });
+    await settle();
+    expect(toasts()).toEqual(['Tuesday deleted.']);
+  });
+
+  it('goes back to the weeks list when the week is deleted', async () => {
+    const { press, expectRequest, settle, navigate, toasts } = await setup();
+    await press('Delete week');
+    expect(navigate).toHaveBeenCalledWith(['/weeks']);
+
+    expectRequest('DELETE', '/api/weeks/w1').flush(null, { status: 204, statusText: '' });
+    await settle();
+    expect(toasts()).toEqual(['Week 48 deleted.']);
+  });
+
+  it('deletes nothing if the user cancels', async () => {
+    const { press, navigate, dayNames } = await setup({ confirmed: false });
+    await press('Delete Tuesday');
+    await press('Delete week');
+    expect(dayNames()).toEqual(['Monday', 'Tuesday']);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('says so when the week does not exist in the loaded year', async () => {
+    const { texts } = await setup({ weekId: 'w-other' });
+    expect(texts('h1')).toEqual(['Week not found']);
+    expect(texts('a')).toEqual(['Back to my weeks']);
+  });
+});

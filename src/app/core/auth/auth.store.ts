@@ -63,8 +63,11 @@ export class AuthStore {
     // Several requests can fail with the same expired token; only the first one ends the session.
     if (!this._session()) return;
     this.setSession(null);
-    // `expired` lets the login page explain why the user was sent there.
-    void this.router.navigate(['/login'], { queryParams: { expired: 1 } });
+    // `expired` lets the login page explain why the user was sent there, and `returnUrl` brings
+    // the user back to this page after logging in again.
+    void this.router.navigate(['/login'], {
+      queryParams: { expired: 1, returnUrl: this.router.url },
+    });
   }
 
   private setSession(session: Session | null): void {

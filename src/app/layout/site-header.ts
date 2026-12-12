@@ -12,6 +12,11 @@ import { AuthStore } from '../core/auth/auth.store';
         <ul>
           @if (auth.isLoggedIn()) {
             <li>
+              <a routerLink="/weeks" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >Weeks</a
+              >
+            </li>
+            <li>
               <a routerLink="/catalog" routerLinkActive="active" ariaCurrentWhenActive="page"
                 >My foods</a
               >

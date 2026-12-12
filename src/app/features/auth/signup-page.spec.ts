@@ -48,7 +48,7 @@ describe('SignupPage', () => {
     const { auth, navigate, notifications } = await setup({});
 
     expect(auth.login).toHaveBeenCalledWith({ email: 'ana@example.com', password: 'Secret123!' });
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith(['/weeks']);
     expect(notifications.toasts()[0]?.kind).toBe('success');
   });
 

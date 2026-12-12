@@ -18,6 +18,7 @@ describe('route guards', () => {
         provideRouter([
           { path: '', pathMatch: 'full', children: [] },
           { path: 'login', canActivate: [guestGuard], children: [] },
+          { path: 'weeks', children: [] },
           { path: 'catalog', canActivate: [authGuard], children: [] },
         ]),
       ],
@@ -26,16 +27,16 @@ describe('route guards', () => {
     return TestBed.inject(Router).url;
   }
 
-  it('authGuard sends visitors to log in', async () => {
-    expect(await open('/catalog', false)).toBe('/login');
+  it('authGuard sends visitors to log in, and remembers where they were going', async () => {
+    expect(await open('/catalog?q=oats', false)).toBe('/login?returnUrl=%2Fcatalog%3Fq%3Doats');
   });
 
   it('authGuard lets logged-in users in', async () => {
     expect(await open('/catalog', true)).toBe('/catalog');
   });
 
-  it('guestGuard sends logged-in users to the home page', async () => {
-    expect(await open('/login', true)).toBe('/');
+  it('guestGuard sends logged-in users to their weeks', async () => {
+    expect(await open('/login', true)).toBe('/weeks');
   });
 
   it('guestGuard lets visitors in', async () => {

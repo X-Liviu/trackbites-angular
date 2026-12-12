@@ -9,7 +9,7 @@ describe('LoginPage', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthStore, useValue: { login } }],
     });
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(LoginPage);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
@@ -49,7 +49,20 @@ describe('LoginPage', () => {
 
     await submit();
     expect(login).toHaveBeenCalledTimes(2);
-    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(navigate).toHaveBeenCalledWith('/weeks');
+  });
+
+  it.each([
+    ['/catalog?q=oats', '/catalog?q=oats'],
+    ['https://other.example', '/weeks'],
+    ['//other.example', '/weeks'],
+  ])('after logging in with ?returnUrl=%s, opens %s', async (returnUrl, expected) => {
+    const { fixture, navigate, type, submit } = await setup();
+    fixture.componentRef.setInput('returnUrl', returnUrl);
+    type('#login-email', 'ana@example.com');
+    type('#login-password', 'Secret123!');
+    await submit();
+    expect(navigate).toHaveBeenCalledWith(expected);
   });
 
   it('talks about the e-mail, not the username, when the login is wrong', async () => {

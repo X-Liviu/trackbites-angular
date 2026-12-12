@@ -231,7 +231,8 @@ a {
   font-weight: 600;
 }
 
-input {
+input,
+select {
   font: inherit;
   width: 100%;
   min-height: 2.5rem;

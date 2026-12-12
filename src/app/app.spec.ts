@@ -31,6 +31,18 @@ describe('App shell', () => {
     expect(links).toEqual(['Log in', 'Sign up']);
   });
 
+  it('shows the pages of the app to logged-in users', async () => {
+    const session = { token: 't', username: 'me', name: 'Me', since: 2025 };
+    localStorage.setItem('trackbites.session', JSON.stringify(session));
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const links = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
+      (a) => a.textContent?.trim(),
+    );
+    expect(links).toEqual(['Weeks', 'My foods']);
+  });
+
   it('moves the focus to the content on a new page, but not on the first one', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
