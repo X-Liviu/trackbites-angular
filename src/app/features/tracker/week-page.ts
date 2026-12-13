@@ -16,6 +16,7 @@ import { GoalsStore } from '../goals/data/goals.store';
 import { Day } from './data/tracker.models';
 import { TrackerStore } from './data/tracker.store';
 import { DayCard } from './ui/day-card';
+import { WeekCharts } from './ui/week-charts';
 
 @Component({
   selector: 'app-week-page',
@@ -30,6 +31,7 @@ import { DayCard } from './ui/day-card';
     Breadcrumbs,
     GoalProgress,
     DayCard,
+    WeekCharts,
     LoadingState,
     ErrorState,
     EmptyState,
@@ -108,6 +110,13 @@ import { DayCard } from './ui/day-card';
             </ul>
           }
         </section>
+
+        @if (days().length > 0) {
+          <section class="charts" aria-labelledby="charts-title">
+            <h2 id="charts-title">Charts</h2>
+            <app-week-charts [days]="chartDays()" [goalKcal]="goals.goals().kcal" />
+          </section>
+        }
       } @else if (store.errorMessage(); as message) {
         <!-- Every page has an h1, so screen reader users know where they are. -->
         <h1>Week</h1>
@@ -149,6 +158,9 @@ import { DayCard } from './ui/day-card';
       align-items: flex-start;
       gap: var(--space-2);
     }
+    .charts {
+      margin-top: var(--space-5);
+    }
     .grid {
       grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
     }
@@ -156,7 +168,7 @@ import { DayCard } from './ui/day-card';
 })
 export class WeekPage {
   protected readonly store = inject(TrackerStore);
-  private readonly goals = inject(GoalsStore);
+  protected readonly goals = inject(GoalsStore);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationStore);
   private readonly confirmService = inject(ConfirmService);
@@ -180,6 +192,13 @@ export class WeekPage {
     const days = this.days().length;
     return { kcal: kcal * days, protein: protein * days, carbs: carbs * days, fat: fat * days };
   });
+  /** One point per logged day for the charts, labelled Mon, Tue… */
+  protected readonly chartDays = computed(() =>
+    this.days().map((day) => ({
+      label: day.name.slice(0, 3),
+      totals: this.store.totals().days.get(day.id) ?? ZERO_TOTALS,
+    })),
+  );
   /** A week has each weekday once: these are the ones still free. */
   protected readonly freeWeekdays = computed(() => {
     const used = new Set(this.days().map((day) => day.name.toLowerCase()));

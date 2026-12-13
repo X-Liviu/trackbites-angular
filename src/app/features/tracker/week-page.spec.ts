@@ -51,6 +51,24 @@ describe('WeekPage', () => {
     expect(tuesday).toContain('cheat meal');
   });
 
+  it('charts each logged day against the daily goal', async () => {
+    const { element } = await setup();
+    expect(element.querySelector('#charts-title')?.textContent).toBe('Charts');
+    const firstTable = element.querySelector('app-week-charts table')!;
+    const rows = Array.from(firstTable.querySelectorAll('tbody tr'), (row) =>
+      Array.from(row.children, (cell) => cell.textContent?.trim()),
+    );
+    expect(rows).toEqual([
+      ['Mon', '300', '2,000'],
+      ['Tue', '600', '2,000'],
+    ]);
+  });
+
+  it('has no charts for a week without days', async () => {
+    const { element } = await setup({ weeks: [weekWithDays([])] });
+    expect(element.querySelector('#charts-title')).toBeNull();
+  });
+
   it('offers only the free weekdays and adds the one picked', async () => {
     const { texts, choose, submit, expectRequest, settle, dayNames, field, toasts } = await setup();
     expect(texts('.add-day option')).toEqual([
