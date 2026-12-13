@@ -22,6 +22,11 @@ import { AuthStore } from '../core/auth/auth.store';
               >
             </li>
             <li>
+              <a routerLink="/goals" routerLinkActive="active" ariaCurrentWhenActive="page"
+                >Goals</a
+              >
+            </li>
+            <li>
               <button type="button" class="btn btn-small" (click)="auth.logout()">Log out</button>
             </li>
           } @else {

@@ -30,8 +30,15 @@ describe('WeekPage', () => {
     expect(texts('app-breadcrumbs [aria-current="page"]')).toEqual(['Week 48']);
 
     const summary = element.querySelector('.summary')?.textContent?.replace(/\s+/g, ' ');
-    expect(summary).toContain('900 kcal');
-    expect(summary).toContain('2 logged days · average 450 kcal per day');
+    expect(summary).toContain('Goals for 2 logged days · average 450 kcal per day');
+    // The default goals (2000 kcal, 120 g protein, 230 g carbs, 70 g fat) times 2 days.
+    expect(texts('app-goal-progress .value')).toEqual([
+      '900 / 4,000 kcal (23%)',
+      '7 / 240 g (3%)',
+      '30 / 460 g (7%)',
+      '3 / 140 g (2%)',
+    ]);
+    expect(element.querySelector('.goals-link a')?.getAttribute('href')).toBe('/goals');
 
     expect(dayNames()).toEqual(['Monday', 'Tuesday']);
     expect(element.querySelector('app-day-card a')?.getAttribute('href')).toBe('/weeks/w1/d-mon');

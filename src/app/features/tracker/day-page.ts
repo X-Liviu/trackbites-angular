@@ -14,7 +14,8 @@ import { SubmitButton } from '../../shared/forms/submit-button';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/async-states';
 import { Breadcrumbs, Crumb } from '../../shared/ui/breadcrumbs';
 import { ConfirmService } from '../../shared/ui/confirm-dialog';
-import { MacroSummary } from '../../shared/ui/macro-summary';
+import { GoalProgress } from '../../shared/ui/goal-progress';
+import { GoalsStore } from '../goals/data/goals.store';
 import { Meal } from './data/tracker.models';
 import { TrackerStore } from './data/tracker.store';
 import { FoodMove, MealCard, MealCopy } from './ui/meal-card';
@@ -32,7 +33,7 @@ const MEAL_SUGGESTIONS = ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snac
     RouterLink,
     DatePipe,
     Breadcrumbs,
-    MacroSummary,
+    GoalProgress,
     MealCard,
     LoadingState,
     ErrorState,
@@ -54,8 +55,8 @@ const MEAL_SUGGESTIONS = ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snac
         </header>
 
         <section class="card summary" aria-labelledby="day-total">
-          <h2 id="day-total">Day total</h2>
-          <app-macro-summary [totals]="dayTotals()" />
+          <h2 id="day-total">Day against your goals</h2>
+          <app-goal-progress [totals]="dayTotals()" [goals]="goals.goals()" />
         </section>
 
         <section aria-labelledby="meals-title">
@@ -163,6 +164,7 @@ const MEAL_SUGGESTIONS = ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snac
 })
 export class DayPage {
   protected readonly store = inject(TrackerStore);
+  protected readonly goals = inject(GoalsStore);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationStore);
   private readonly confirmService = inject(ConfirmService);

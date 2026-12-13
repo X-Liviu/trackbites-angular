@@ -36,7 +36,8 @@ describe('DayPage', () => {
     expect(texts('h1')).toEqual(['Monday']);
     expect(element.querySelector('.page-header p')?.textContent).toBe('Monday 23 November 2026');
     expect(texts('app-breadcrumbs a')).toEqual(['Weeks', 'Week 48']);
-    expect(texts('.summary app-macro-summary strong')).toEqual(['300 kcal']);
+    // Compared with one day of the default goals.
+    expect(texts('app-goal-progress .value')[0]).toBe('300 / 2,000 kcal (15%)');
     expect(texts('app-meal-card h3')).toEqual(['Breakfast', 'Lunch']);
     expect(element.querySelector('#meal-m-breakfast a')?.getAttribute('href')).toBe(
       '/weeks/w1/d-mon/m-breakfast',

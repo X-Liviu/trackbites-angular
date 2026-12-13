@@ -11,7 +11,8 @@ import { SubmitButton } from '../../shared/forms/submit-button';
 import { EmptyState, ErrorState, LoadingState } from '../../shared/ui/async-states';
 import { Breadcrumbs } from '../../shared/ui/breadcrumbs';
 import { ConfirmService } from '../../shared/ui/confirm-dialog';
-import { MacroSummary } from '../../shared/ui/macro-summary';
+import { GoalProgress } from '../../shared/ui/goal-progress';
+import { GoalsStore } from '../goals/data/goals.store';
 import { Day } from './data/tracker.models';
 import { TrackerStore } from './data/tracker.store';
 import { DayCard } from './ui/day-card';
@@ -27,7 +28,7 @@ import { DayCard } from './ui/day-card';
     DatePipe,
     DecimalPipe,
     Breadcrumbs,
-    MacroSummary,
+    GoalProgress,
     DayCard,
     LoadingState,
     ErrorState,
@@ -54,14 +55,15 @@ import { DayCard } from './ui/day-card';
         <section class="card summary" aria-labelledby="week-total">
           <h2 id="week-total">Week so far</h2>
           @if (days().length > 0) {
-            <app-macro-summary [totals]="weekTotals()" />
             <p class="muted">
-              {{ days().length }} logged {{ days().length === 1 ? 'day' : 'days' }} · average
-              {{ weekTotals().kcal / days().length | number: '1.0-0' }} kcal per day
+              Goals for {{ days().length }} logged {{ days().length === 1 ? 'day' : 'days' }} ·
+              average {{ weekTotals().kcal / days().length | number: '1.0-0' }} kcal per day
             </p>
+            <app-goal-progress [totals]="weekTotals()" [goals]="weekGoals()" />
           } @else {
             <p class="muted">Add a day to start logging this week.</p>
           }
+          <p class="goals-link"><a routerLink="/goals">Change my daily goals</a></p>
         </section>
 
         <section aria-labelledby="days-title">
@@ -124,6 +126,10 @@ import { DayCard } from './ui/day-card';
     .summary {
       margin-bottom: var(--space-5);
     }
+    .goals-link {
+      margin: var(--space-3) 0 0;
+      font-size: 0.9rem;
+    }
     .summary h2 {
       margin-top: 0;
     }
@@ -150,6 +156,7 @@ import { DayCard } from './ui/day-card';
 })
 export class WeekPage {
   protected readonly store = inject(TrackerStore);
+  private readonly goals = inject(GoalsStore);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationStore);
   private readonly confirmService = inject(ConfirmService);
@@ -167,6 +174,12 @@ export class WeekPage {
   protected readonly weekTotals = computed(
     () => this.store.totals().weeks.get(this.weekId()) ?? ZERO_TOTALS,
   );
+  /** The daily goals times the logged days: a week with 3 days is not compared with 7. */
+  protected readonly weekGoals = computed(() => {
+    const { kcal, protein, carbs, fat } = this.goals.goals();
+    const days = this.days().length;
+    return { kcal: kcal * days, protein: protein * days, carbs: carbs * days, fat: fat * days };
+  });
   /** A week has each weekday once: these are the ones still free. */
   protected readonly freeWeekdays = computed(() => {
     const used = new Set(this.days().map((day) => day.name.toLowerCase()));

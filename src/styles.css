@@ -13,6 +13,10 @@
   --color-primary-soft: #e2f1e7;
   --color-on-primary: #ffffff;
   --color-danger: #b42318;
+  /* One colour per macro, for the goal bars and the charts. */
+  --color-protein: #1d6b40;
+  --color-carbs: #b06000;
+  --color-fat: #6d3fb5;
   --color-danger-soft: #fdecea;
   --color-warning: #8a5a00;
   --color-warning-soft: #fff4d6;
@@ -56,6 +60,9 @@
     --color-primary-soft: #1f3a2b;
     --color-on-primary: #0b1a12;
     --color-danger: #ff8a80;
+    --color-protein: #5cc28a;
+    --color-carbs: #f0a33a;
+    --color-fat: #b896f2;
     --color-danger-soft: #3a1f1d;
     --color-warning: #f3c44f;
     --color-warning-soft: #3a3118;

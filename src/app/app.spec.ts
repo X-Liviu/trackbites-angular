@@ -40,7 +40,7 @@ describe('App shell', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('nav a'),
       (a) => a.textContent?.trim(),
     );
-    expect(links).toEqual(['Weeks', 'My foods']);
+    expect(links).toEqual(['Weeks', 'My foods', 'Goals']);
   });
 
   it('moves the focus to the content on a new page, but not on the first one', async () => {
