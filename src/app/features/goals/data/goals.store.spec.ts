@@ -70,4 +70,12 @@ describe('GoalsStore', () => {
     setup(null).save({ kcal: 1, protein: 1, carbs: 1, fat: 1 });
     expect(Object.keys(localStorage)).toEqual([]);
   });
+
+  it('forgets the goals of the user, for a deleted account', () => {
+    const store = setup(sessionFor('u1'));
+    store.save({ kcal: 1800, protein: 100, carbs: 200, fat: 60 });
+    store.forget();
+    expect(localStorage.getItem('trackbites.goals.u1')).toBeNull();
+    expect(store.goals()).toEqual(DEFAULT_GOALS);
+  });
 });

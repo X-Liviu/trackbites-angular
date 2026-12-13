@@ -27,6 +27,12 @@ import { AuthStore } from '../core/auth/auth.store';
               >
             </li>
             <li>
+              <!-- Shows who is logged in. The hidden text says where the link goes. -->
+              <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page"
+                ><span class="visually-hidden">Profile: </span>{{ auth.session()?.username }}</a
+              >
+            </li>
+            <li>
               <button type="button" class="btn btn-small" (click)="auth.logout()">Log out</button>
             </li>
           } @else {

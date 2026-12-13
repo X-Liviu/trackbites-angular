@@ -80,3 +80,18 @@
   - The "moved" message for screen readers was read even when the move was refused.
 - **Checks.** Real API in the browser, with real mouse dragging; axe: 0 violations, light and dark; 320 px wide; 193 unit tests, which noticed 57 of 58 lines broken on purpose.
 - **Next.** Goals, charts and profile, then the deploy.
+
+## 2026-12-13 · Goals, charts and profile
+
+- **Built.** Daily goals with progress bars in the week and day views. Week charts (calories per day against the goal, energy split), each with a text summary and a data table. A profile page to edit name, username and password, or delete the account.
+- **Decisions.**
+  - Goals are saved in this browser, by the user id inside the token: the API has no field for them, and the username can change.
+  - Only one wrapper imports Chart.js, so it ships with the week page alone. Its colours come from the CSS tokens and follow the system theme.
+- **Found and fixed.**
+  - The server logs showed the passwords sent from the profile, and the login limit also counted correct logins (the 6th login in an hour got a 429). Fixed in the backend, with tests.
+  - Deleting the account left its goals in the browser.
+- **AI mistakes.**
+  - With one logged day the goal line disappeared. The first fix put the bars on the wrong axis, at half width; seen in the screenshots.
+  - The profile form repeated two bugs already fixed in the other forms: a disabled send button and a server error that blocked sending again.
+- **Checks.** Real API in the browser (goals, charts, profile, deleting the account); axe: 0 violations, light and dark; 320 px; 236 unit tests. Of 63 lines broken on purpose, 7 went unnoticed at first; tests were added until all 63 were caught.
+- **Next.** Deploy (Render + Atlas), CI and README.

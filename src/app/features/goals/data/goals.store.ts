@@ -53,4 +53,16 @@ export class GoalsStore {
       // The browser blocks the storage: the goals last until the page is reloaded.
     }
   }
+
+  /** Removes the user's goals from this browser, when the account is deleted. */
+  forget(): void {
+    const userId = this.userId();
+    if (!userId) return;
+    this.saved.set(null);
+    try {
+      localStorage.removeItem(keyFor(userId));
+    } catch {
+      // The browser blocks the storage: nothing was saved there.
+    }
+  }
 }

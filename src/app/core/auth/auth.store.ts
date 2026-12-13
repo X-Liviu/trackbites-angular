@@ -3,7 +3,7 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../api/api-url';
-import { isSession, LoginCredentials, Session, SignupData } from './auth.models';
+import { isSession, LoginCredentials, ProfileUpdate, Session, SignupData } from './auth.models';
 
 const STORAGE_KEY = 'trackbites.session';
 
@@ -51,6 +51,23 @@ export class AuthStore {
   /** Creates the account only: the API returns no token, so the sign-up page calls login() next. */
   async signup(data: SignupData): Promise<void> {
     await firstValueFrom(this.http.post(`${API_URL}/users`, data));
+  }
+
+  /** Saves the changes and shows them in the session. The token stays valid: it only holds the id. */
+  async updateProfile({ name, username, password }: ProfileUpdate): Promise<void> {
+    const body = password
+      ? { name, username, currentPassword: password.current, newPassword: password.next }
+      : { name, username };
+    const user = await firstValueFrom(
+      this.http.put<{ name: string; username: string }>(`${API_URL}/users`, body),
+    );
+    const session = this._session();
+    if (session) this.setSession({ ...session, name: user.name, username: user.username });
+  }
+
+  /** Deletes the account, its catalog and its weeks on the API. The caller logs out afterwards. */
+  async deleteAccount(): Promise<void> {
+    await firstValueFrom(this.http.delete(`${API_URL}/users`));
   }
 
   logout(): void {

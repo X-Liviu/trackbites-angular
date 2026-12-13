@@ -52,6 +52,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/goals/goals-page').then((m) => m.GoalsPage),
   },
   {
+    path: 'profile',
+    title: 'Profile · TrackBites',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/profile-page').then((m) => m.ProfilePage),
+  },
+  {
     path: 'catalog',
     title: 'My foods · TrackBites',
     canActivate: [authGuard],
