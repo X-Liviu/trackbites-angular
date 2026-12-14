@@ -95,3 +95,18 @@
   - The profile form repeated two bugs already fixed in the other forms: a disabled send button and a server error that blocked sending again.
 - **Checks.** Real API in the browser (goals, charts, profile, deleting the account); axe: 0 violations, light and dark; 320 px; 236 unit tests. Of 63 lines broken on purpose, 7 went unnoticed at first; tests were added until all 63 were caught.
 - **Next.** Deploy (Render + Atlas), CI and README.
+
+## 2026-12-14 · Deploy, CI and README
+
+- **Built.** The app is live on Render (free tier): a static site and the API, with the data in MongoDB Atlas. The API runs with yesterday's two backend fixes. CI on GitHub Actions (format check, lint, tests, build), a README and an own favicon.
+- **Decisions.**
+  - One origin: the static site sends `/api/*` on to the API, so there is no CORS setup and no API URL in the bundle. It is written in `render.yaml`, so it can be rebuilt.
+  - ESLint with the angular-eslint template accessibility rules, so CI also catches some accessibility mistakes.
+- **Found.**
+  - The login limit counts by IP, and on Render the API sees the proxy's IP: every user shares the same 20 attempts per 15 minutes. Enough for now; raising it is a one-line change in the backend.
+  - The React repository's CI fails because its test database is a paused Atlas cluster. Not caused by this project.
+- **AI mistakes.**
+  - The first README draft still said requests wait per food and that server errors come back from the submit action. Both had changed.
+  - The first browser script against the live site used the wrong labels and dialog role: the failures were in the script, not in the app.
+- **Checks.** Live site in headless Chrome: sign-up, every page, creating, editing and deleting through `/api`, deleting the account; security headers present; deep links work after a refresh; axe: 0 violations. Lint, format check, 236 unit tests and the build, also from a clean `npm ci`.
+- **Next.** Watch the first CI run on GitHub, and raise the login limit if more people use the app.
