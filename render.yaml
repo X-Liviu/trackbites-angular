@@ -1,0 +1,33 @@
+# Render Blueprint for the TrackBites front end: a free static site.
+# The API is a separate Render web service, deployed from the backend repository.
+services:
+  - type: web
+    name: trackbites
+    runtime: static
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist/calories-app-angular/browser
+    envVars:
+      # Angular 22 needs Node 22.22 or newer.
+      - key: NODE_VERSION
+        value: '24'
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+    # Render checks the rules in order, and only for paths that are not a file of the build.
+    routes:
+      # The app calls /api on its own site: Render forwards those requests to the API,
+      # so the browser never talks to another origin (no CORS needed).
+      - type: rewrite
+        source: /api/*
+        destination: https://trackbites-api.onrender.com/api/*
+      # Any other path is an Angular route: serve the app and let the router handle it.
+      - type: rewrite
+        source: /*
+        destination: /index.html
