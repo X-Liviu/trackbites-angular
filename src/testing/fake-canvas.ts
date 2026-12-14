@@ -29,7 +29,13 @@ HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
 
 // Chart.js watches the size of responsive charts; jsdom has no layout, so nothing changes.
 globalThis.ResizeObserver ??= class {
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
+  observe(): void {
+    // Nothing to watch: sizes never change in jsdom.
+  }
+  unobserve(): void {
+    // Nothing was watched.
+  }
+  disconnect(): void {
+    // Nothing was watched.
+  }
 };
