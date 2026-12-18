@@ -19,7 +19,10 @@ describe('GoalsStore', () => {
     return TestBed.inject(GoalsStore);
   }
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
+  });
 
   it('uses the suggested goals until the user saves some', () => {
     expect(setup(sessionFor('u1')).goals()).toEqual(DEFAULT_GOALS);
@@ -27,7 +30,11 @@ describe('GoalsStore', () => {
 
   it('saves the goals of each user apart, by user id', () => {
     const goals = { kcal: 1800, protein: 100, carbs: 200, fat: 60 };
-    setup(sessionFor('u1')).save(goals);
+    const store = setup(sessionFor('u1'));
+    // Read first, as the page does: the new goals must replace what was already read.
+    expect(store.goals()).toEqual(DEFAULT_GOALS);
+    store.save(goals);
+    expect(store.goals()).toEqual(goals);
     expect(JSON.parse(localStorage.getItem('trackbites.goals.u1') ?? '')).toEqual(goals);
 
     TestBed.resetTestingModule();
@@ -36,11 +43,10 @@ describe('GoalsStore', () => {
   });
 
   it('keeps the goals when the username changes, because the id does not', () => {
-    localStorage.setItem(
-      'trackbites.goals.u1',
-      JSON.stringify({ kcal: 1500, protein: 90, carbs: 150, fat: 50 }),
-    );
-    expect(setup(sessionFor('u1', 'new.name')).goals().kcal).toBe(1500);
+    // A goal of 0 is allowed.
+    const saved = { kcal: 1500, protein: 90, carbs: 150, fat: 0 };
+    localStorage.setItem('trackbites.goals.u1', JSON.stringify(saved));
+    expect(setup(sessionFor('u1', 'new.name')).goals()).toEqual(saved);
   });
 
   it('follows the user who logs in', async () => {

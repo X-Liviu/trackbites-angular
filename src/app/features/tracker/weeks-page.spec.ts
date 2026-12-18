@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { axeViolations } from '../../../testing/axe';
+import { textOf } from '../../../testing/dom';
 import { closeTrackerPage, openTrackerPage } from '../../../testing/tracker-page';
 import { sampleWeek } from '../../../testing/tracker-fixtures';
 import { WeeksPage } from './weeks-page';
@@ -29,31 +31,41 @@ describe('WeeksPage', () => {
   });
 
   it('lists the weeks of the year, newest first, with their dates and calories', async () => {
-    const { element, weekTitles } = await setup();
+    const { element, texts, weekTitles } = await setup();
     expect(weekTitles()).toEqual(['Week 48', 'Week 45', 'Week 5']);
+    expect(texts('app-week-card .range')[0]).toBe('Mon 23 Nov – Sun 29 Nov');
 
-    const card = element.querySelector('app-week-card')?.textContent?.replace(/\s+/g, ' ');
-    expect(card).toContain('Mon 23 Nov – Sun 29 Nov');
-    expect(card).toContain('2 / 7');
-    expect(card).toContain('900 kcal');
+    // Each number with its name, as a screen reader reads the list.
+    const stats = (card: Element) =>
+      Array.from(
+        card.querySelectorAll('dt'),
+        (dt) => `${textOf(dt)}: ${textOf(dt.nextElementSibling!)}`,
+      );
+    const [week48, , week5] = Array.from(element.querySelectorAll('app-week-card'));
     // The average counts the two logged days only.
-    expect(card).toContain('450 kcal');
+    expect(stats(week48)).toEqual([
+      'Days logged: 2 / 7',
+      'Total: 900 kcal',
+      'Daily average: 450 kcal',
+    ]);
+    // A week without days has an average of 0, not a division by 0.
+    expect(stats(week5)).toEqual(['Days logged: 0 / 7', 'Total: 0 kcal', 'Daily average: 0 kcal']);
   });
 
   it('offers the years from the first year of the account to next year', async () => {
     const { texts, field } = await setup();
     expect(texts('#year-select option')).toEqual(['2027', '2026', '2025']);
-    expect(field<HTMLSelectElement>('#year-select').value).toBe('2026');
+    expect(field('Year').value).toBe('2026');
   });
 
   it('finds weeks by the start of their number', async () => {
     const { type, texts, weekTitles, element } = await setup();
-    await type('#week-search', '4');
+    await type('Find week number', ' 4 ');
     expect(weekTitles()).toEqual(['Week 48', 'Week 45']);
     expect(texts('[role="status"]')).toEqual(['2 of 3 weeks in 2026']);
 
     // 48 has an 8, but does not start with it.
-    await type('#week-search', '8');
+    await type('Find week number', '8');
     expect(weekTitles()).toEqual([]);
     expect(element.textContent).toContain('No week number starts with 8');
   });
@@ -61,7 +73,7 @@ describe('WeeksPage', () => {
   it('suggests the first free week from today', async () => {
     const { field } = await setup();
     // Week 48 already exists.
-    expect(field<HTMLInputElement>('#new-week').value).toBe('49');
+    expect(field('New week number').value).toBe('49');
   });
 
   it.each([
@@ -71,17 +83,17 @@ describe('WeeksPage', () => {
     ['2.5', 'Enter a whole number.'],
     ['', 'Enter a week number.'],
   ])('does not create week "%s": %s', async (value, message) => {
-    const { type, submit, texts } = await setup();
-    await type('#new-week', value);
-    await submit();
+    const { field, type, press, texts } = await setup();
+    await type('New week number', value);
+    await press('Create week');
     // verify() in afterEach checks that no request was sent.
     expect(texts('app-form-field .errors li')).toEqual([message]);
-    expect(document.activeElement?.id).toBe('new-week');
+    expect(document.activeElement).toBe(field('New week number'));
   });
 
   it('creates the week and opens it', async () => {
-    const { submit, expectRequest, settle, navigate } = await setup();
-    await submit();
+    const { press, expectRequest, settle, navigate } = await setup();
+    await press('Create week');
     const request = expectRequest('POST', '/api/weeks');
     expect(request.request.body).toEqual({ numberWeek: 49, year: 2026 });
     request.flush(emptyWeek(49));
@@ -106,10 +118,15 @@ describe('WeeksPage', () => {
     expect(weekTitles()).toEqual(['Week 48', 'Week 45', 'Week 5']);
   });
 
+  it('breaks no accessibility rule', async () => {
+    const { element } = await setup();
+    expect(await axeViolations(element)).toEqual([]);
+  });
+
   it('loads another year and remembers it', async () => {
     const { field, type, http, settle, element } = await setup();
-    await type('#week-search', '4');
-    const year = field<HTMLSelectElement>('#year-select');
+    await type('Find week number', '4');
+    const year = field('Year');
     year.value = '2025';
     year.dispatchEvent(new Event('change'));
     // Not settle(): whenStable() would wait for this load, which only ends when it is answered.
@@ -122,6 +139,6 @@ describe('WeeksPage', () => {
     expect(element.textContent).toContain('No weeks in 2025 yet');
     expect(localStorage.getItem('trackbites.year')).toBe('2025');
     // The search was for the other year.
-    expect(field<HTMLInputElement>('#week-search').value).toBe('');
+    expect(field('Find week number').value).toBe('');
   });
 });

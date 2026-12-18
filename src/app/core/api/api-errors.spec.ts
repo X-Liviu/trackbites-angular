@@ -21,15 +21,28 @@ describe('apiErrorMessages', () => {
     expect(apiErrorMessage(httpError(status, '<html>'))).toContain('Cannot reach the server');
   });
 
-  it('falls back when the body has no usable message', () => {
-    expect(apiErrorMessages(httpError(500, '<html>'), 'Fallback')).toEqual(['Fallback']);
-    expect(apiErrorMessages(new Error('boom'), 'Fallback')).toEqual(['Fallback']);
+  it('keeps only the messages that can be read', () => {
+    const error = httpError(400, { error: ['', 7, null, 'Grams too high'] });
+    expect(apiErrorMessages(error)).toEqual(['Grams too high']);
+  });
+
+  it.each([
+    httpError(500, '<html>'),
+    httpError(500, { error: [] }),
+    httpError(500, { error: '' }),
+    httpError(500, { error: 7 }),
+    new Error('boom'),
+    undefined,
+  ])('falls back when there is no usable message: %o', (error) => {
+    expect(apiErrorMessages(error, 'Fallback')).toEqual(['Fallback']);
+    expect(apiErrorMessage(error)).toBe('Something went wrong. Please try again.');
   });
 });
 
 describe('isTokenError', () => {
   it('is true only for 401 errors about the token', () => {
     expect(isTokenError(httpError(401, { error: ['token expired'] }))).toBe(true);
+    expect(isTokenError(httpError(401, { error: ['Token missing'] }))).toBe(true);
     expect(isTokenError(httpError(401, { error: ['Current password is incorrect'] }))).toBe(false);
     expect(isTokenError(httpError(400, { error: ['token missing'] }))).toBe(false);
   });

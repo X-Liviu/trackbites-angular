@@ -19,16 +19,35 @@ describe('AuthStore', () => {
     return { store: TestBed.inject(AuthStore), navigate };
   }
 
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.clear();
+  });
+
   it('saves the session when the user logs in', async () => {
     const { store } = setup(null);
     expect(store.isLoggedIn()).toBe(false);
 
     const login = store.login({ email: 'me@example.com', password: 'secret' });
-    TestBed.inject(HttpTestingController).expectOne('/api/login').flush(SESSION);
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/login');
+    expect(request.request.body).toEqual({ email: 'me@example.com', password: 'secret' });
+    request.flush(SESSION);
     await login;
 
     expect(store.token()).toBe('jwt-123');
     expect(JSON.parse(localStorage.getItem(KEY) ?? '')).toEqual(SESSION);
+  });
+
+  it('creates the account without logging in, as the API sends no token', async () => {
+    const { store } = setup(null);
+    const data = { name: 'Ana', username: 'ana', email: 'ana@example.com', password: 'Secret1!' };
+    const signup = store.signup(data);
+    const request = TestBed.inject(HttpTestingController).expectOne('/api/users');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(data);
+    request.flush({ id: 'u1' });
+    await signup;
+    expect(store.isLoggedIn()).toBe(false);
   });
 
   it('recovers the saved session', () => {

@@ -110,3 +110,17 @@
   - The first browser script against the live site used the wrong labels and dialog role: the failures were in the script, not in the app.
 - **Checks.** Live site in headless Chrome: sign-up, every page, creating, editing and deleting through `/api`, deleting the account; security headers present; deep links work after a refresh; axe: 0 violations. Lint, format check, 236 unit tests and the build, also from a clean `npm ci`.
 - **Next.** Watch the first CI run on GitHub, and raise the login limit if more people use the app.
+
+## 2026-12-18 · Better tests
+
+- **Built.** The tests now find fields and buttons by their visible names, as a user would, and run axe-core on every page, dialog and message list. New tests for the form rules and their limits, "Try again" after a failed load, adding and editing in the catalog, logging out and closing messages. 306 tests (236 before).
+- **Decisions.**
+  - Measured the tests by breaking the code on purpose: 1046 small changes, one at a time. The old tests noticed 73%. Of the 279 they missed, 97 were things a user would see; only those got tests. The rest are texts, chart styles, or guards that cannot fail.
+  - jsdom does not paint the page, so axe runs there without the colour contrast rule. Contrast stays in the real-browser checks.
+- **Found and fixed.** Weak checks (`toBeDefined`, `toBeTruthy`), test data that one test could change for the next, and expected values worked out the same way the code works them out.
+- **AI mistakes.**
+  - The first run of broken-code checks covered the whole project and took 54 minutes. Now only the changed files are checked, in about 5 minutes.
+  - A goals test read the goals only after saving them, so it passed even when saving did not update the screen.
+  - A dialog focus test failed in jsdom, which does not focus the way a browser does. Checked in real Chrome (focus starts on "Cancel"); the test now checks the button order.
+- **Checks.** Lint, format check, 306 unit tests and the build. The 97 missed changes run again: 96 are now noticed (the one left is a colour class), and a sample of 20 that the old tests noticed still is.
+- **Next.** Keep each new test small, with the expected value written by hand.

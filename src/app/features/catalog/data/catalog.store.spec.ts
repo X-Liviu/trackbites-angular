@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { nextTask } from '../../../../testing/dom';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { EMPTY_FACTS, NutritionFacts } from '../../../domain/nutrition';
 import { CatalogFood } from './catalog.models';
@@ -51,7 +52,7 @@ describe('CatalogStore', () => {
       .expectOne({ method: 'DELETE', url: '/api/my-aliments/1' })
       .flush({ error: ['Aliment not found.'] }, { status: 404, statusText: 'Not Found' });
 
-    await expect(removal).rejects.toBeTruthy();
+    await expect(removal).rejects.toMatchObject({ status: 404 });
     expect(store.foods().map((f) => f.id)).toEqual(['1', '2']);
   });
 
@@ -63,7 +64,7 @@ describe('CatalogStore', () => {
     });
     const expectPut = async (body: Partial<NutritionFacts>) => {
       // The next request starts in a microtask after the previous response.
-      await new Promise((resolve) => setTimeout(resolve));
+      await nextTask();
       const request = controller.expectOne({ method: 'PUT', url: '/api/my-aliments/1' });
       expect(request.request.body).toEqual(body);
       return request;

@@ -1,5 +1,6 @@
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
 import { By } from '@angular/platform-browser';
+import { axeViolations } from '../../../testing/axe';
 import { catalogFoodDto, customFoodDto, sampleWeek } from '../../../testing/tracker-fixtures';
 import { closeTrackerPage, openTrackerPage } from '../../../testing/tracker-page';
 import { WeekDto } from './data/tracker.dto';
@@ -43,6 +44,12 @@ describe('DayPage', () => {
       '/weeks/w1/d-mon/m-breakfast',
     );
     expect(texts('app-meal-card .amount')).toEqual(['50 g · 200 kcal', '100 kcal']);
+    // The drop lists have a name for screen readers.
+    const lists = element.querySelectorAll('app-meal-card ul');
+    expect(Array.from(lists, (list) => list.getAttribute('aria-label'))).toEqual([
+      'Foods in Breakfast',
+      'Foods in Lunch',
+    ]);
     // Breakfast and Lunch already exist, so they are not suggested.
     expect(
       Array.from(element.querySelectorAll('#meal-suggestions option'), (o) =>
@@ -54,7 +61,7 @@ describe('DayPage', () => {
   it('moves a food with its Move button, and moves the focus with it', async () => {
     const { texts, choose, press, foodsIn, status, settle, expectRequest } = await setup();
     expect(texts('#move-f-oats option')).toEqual(['Monday · Lunch', 'Tuesday · Dinner']);
-    await choose('#move-f-oats', 'm-lunch');
+    await choose('Move Oats to', 'm-lunch');
     // Picking a meal does nothing yet: on Windows, the arrow keys already change the select.
     expect(foodsIn('m-lunch')).toEqual([]);
 
@@ -116,9 +123,9 @@ describe('DayPage', () => {
   });
 
   it('marks a meal as a cheat meal at once', async () => {
-    const { element, texts, settle, expectRequest } = await setup();
-    element.querySelector<HTMLInputElement>('app-meal-card .check input')?.click();
-    await settle();
+    const { check, texts, settle, expectRequest } = await setup();
+    // The first box is the one of Breakfast.
+    await check('Cheat meal');
     expect(texts('#meal-m-breakfast .badge')).toEqual(['cheat meal']);
 
     const request = expectRequest('PUT', `${DAY_URL}/m-breakfast`);
@@ -127,8 +134,7 @@ describe('DayPage', () => {
     await settle();
     expect(texts('#meal-m-breakfast .badge')).toEqual(['cheat meal']);
 
-    element.querySelector<HTMLInputElement>('app-meal-card .check input')?.click();
-    await settle();
+    await check('Cheat meal');
     expect(texts('#meal-m-breakfast .badge')).toEqual([]);
     const undo = expectRequest('PUT', `${DAY_URL}/m-breakfast`);
     expect(undo.request.body).toEqual({ cheat: false });
@@ -138,7 +144,7 @@ describe('DayPage', () => {
 
   it('moves a food to a meal of another day, and moves the focus to the page', async () => {
     const { choose, press, foodsIn, status, settle, expectRequest } = await setup();
-    await choose('#move-f-oats', 'm-dinner');
+    await choose('Move Oats to', 'm-dinner');
     await press('Move Oats');
     expect(foodsIn('m-breakfast')).toEqual(['Banana']);
     // Dinner is on Tuesday, not on this page.
@@ -156,7 +162,7 @@ describe('DayPage', () => {
   it('copies a meal to another day only when Copy is pressed', async () => {
     const { texts, choose, press, http, settle, expectRequest, toasts } = await setup();
     expect(texts('#copy-m-lunch option')).toEqual(['Tuesday']);
-    await choose('#copy-m-lunch', 'd-tue');
+    await choose('Copy Lunch to', 'd-tue');
     http.expectNone(() => true);
 
     await press('Copy Lunch');
@@ -175,9 +181,9 @@ describe('DayPage', () => {
   });
 
   it('adds a meal with a tidy name and empties the form', async () => {
-    const { type, submit, field, settle, expectRequest, texts } = await setup();
-    await type('#new-meal', '  Late   snack ');
-    await submit('.add-meal');
+    const { type, press, field, settle, expectRequest, texts } = await setup();
+    await type('New meal', '  Late   snack ');
+    await press('Add meal');
     const request = expectRequest('POST', DAY_URL);
     expect(request.request.body).toEqual({ name: 'Late snack' });
     request.flush(
@@ -193,19 +199,20 @@ describe('DayPage', () => {
     );
     await settle();
     expect(texts('app-meal-card h3')).toEqual(['Breakfast', 'Lunch', 'Late snack']);
-    expect(field<HTMLInputElement>('#new-meal').value).toBe('');
+    expect(field('New meal').value).toBe('');
   });
 
   it.each([
     [' lunch ', 'This day already has a meal with that name.'],
     ['   ', 'Give the meal a name.'],
     ['', 'Give the meal a name.'],
+    ['x'.repeat(31), 'Use at most 30 characters.'],
   ])('does not add meal "%s": %s', async (value, message) => {
-    const { type, submit, texts } = await setup();
-    await type('#new-meal', value);
-    await submit('.add-meal');
+    const { field, type, press, texts } = await setup();
+    await type('New meal', value);
+    await press('Add meal');
     expect(texts('app-form-field .errors li')).toEqual([message]);
-    expect(document.activeElement?.id).toBe('new-meal');
+    expect(document.activeElement).toBe(field('New meal'));
   });
 
   it('deletes a meal after asking, and moves the focus to the page', async () => {
@@ -235,6 +242,11 @@ describe('DayPage', () => {
     await press('Delete day');
     expect(texts('app-meal-card h3')).toEqual(['Breakfast', 'Lunch']);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('breaks no accessibility rule', async () => {
+    const { element } = await setup();
+    expect(await axeViolations(element)).toEqual([]);
   });
 
   it('says so when the day is not in the week of the URL', async () => {

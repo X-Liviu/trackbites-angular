@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { buttonOf, fieldOf, nextTask, typeIn } from '../../../../testing/dom';
 import { EMPTY_FACTS } from '../../../domain/nutrition';
 import { FoodForm, FoodFormValue } from './food-form';
 
@@ -10,22 +11,15 @@ describe('FoodForm', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
 
-    const type = async (labelText: string, value: string) => {
-      const label = Array.from(element.querySelectorAll('label')).find((l) =>
-        l.textContent?.trim().startsWith(labelText),
-      );
-      const input = element.querySelector<HTMLInputElement>(`#${label?.htmlFor}`);
-      if (!input) throw new Error(`No input labelled ${labelText}`);
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
+    const type = async (label: string, value: string) => {
+      const input = fieldOf(element, label);
+      typeIn(input, value);
       input.dispatchEvent(new Event('blur'));
       await fixture.whenStable();
     };
     const submit = async () => {
-      element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
-      await fixture.whenStable();
-      // Let the async submit action settle.
-      await new Promise((resolve) => setTimeout(resolve));
+      buttonOf(element, 'Save food').click();
+      await nextTask();
       await fixture.whenStable();
     };
     return { fixture, element, type, submit };
@@ -36,16 +30,26 @@ describe('FoodForm', () => {
     const { type, submit } = await setup(saveAction);
 
     await type('Name', 'Rolled oats');
-    await type('Energy', '370');
-    await type('Carbohydrates', '60');
-    await type('of which sugars', '1');
+    await type('Energy (kcal)', '370');
+    await type('Carbohydrates (g)', '60');
+    await type('of which sugars (g)', '1');
     await submit();
 
     expect(saveAction).toHaveBeenCalledTimes(1);
-    const value = saveAction.mock.calls[0][0] as FoodFormValue;
-    expect(value.name).toBe('Rolled oats');
-    expect(value.nutritionFacts.kcal100G).toBe(370);
-    expect(value.nutritionFacts.sugarG).toBe(1);
+    expect(saveAction).toHaveBeenCalledWith({
+      name: 'Rolled oats',
+      // What the user leaves alone is sent as 0.
+      nutritionFacts: {
+        kcal100G: 370,
+        proteinG: 0,
+        carbsG: 60,
+        sugarG: 1,
+        fatG: 0,
+        saturatedFatG: 0,
+        fiberG: 0,
+        saltG: 0,
+      },
+    });
   });
 
   it('blocks the save when sugars exceed carbohydrates', async () => {
@@ -53,8 +57,8 @@ describe('FoodForm', () => {
     const { element, type, submit } = await setup(saveAction);
 
     await type('Name', 'Candy');
-    await type('Carbohydrates', '10');
-    await type('of which sugars', '20');
+    await type('Carbohydrates (g)', '10');
+    await type('of which sugars (g)', '20');
     await submit();
 
     expect(saveAction).not.toHaveBeenCalled();
@@ -88,8 +92,8 @@ describe('FoodForm', () => {
     fixture.componentRef.setInput('food', food);
     await fixture.whenStable();
 
-    await type('Energy', '370');
-    await type('Protein', '13');
+    await type('Energy (kcal)', '370');
+    await type('Protein (g)', '13');
     // The API saved the energy; the protein request is still pending.
     fixture.componentRef.setInput('food', {
       ...food,
@@ -102,11 +106,15 @@ describe('FoodForm', () => {
   });
 
   it.each([
-    ['of which saturated', '5', 'Saturated fat cannot exceed fat.'],
-    ['Protein', '-1', 'Cannot be negative.'],
-    ['Protein', '101', 'Cannot exceed 100 g.'],
-    ['Energy', '901', 'Cannot exceed 900 kcal.'],
+    ['of which saturated (g)', '5', 'Saturated fat cannot exceed fat.'],
+    ['Protein (g)', '-1', 'Cannot be negative.'],
+    ['Protein (g)', '101', 'Cannot exceed 100 g.'],
+    ['Energy (kcal)', '901', 'Cannot exceed 900 kcal.'],
     ['Name', 'Jamón', 'Use letters without accents'],
+    ['Name', '', 'Name is required.'],
+    ['Name', 'A', 'Use at least 2 characters.'],
+    ['Name', 'x'.repeat(31), 'Use at most 30 characters.'],
+    ['Energy (kcal)', '', 'Enter a number (0 if none).'],
   ])('refuses %s = %s', async (label, value, message) => {
     const saveAction = vi.fn().mockResolvedValue(undefined);
     const { element, type, submit } = await setup(saveAction);
@@ -115,6 +123,14 @@ describe('FoodForm', () => {
     await submit();
     expect(saveAction).not.toHaveBeenCalled();
     expect(element.textContent).toContain(message);
+  });
+
+  it.each([2, 30])('saves a name of %i characters, the limit', async (length) => {
+    const saveAction = vi.fn().mockResolvedValue(undefined);
+    const { type, submit } = await setup(saveAction);
+    await type('Name', 'x'.repeat(length));
+    await submit();
+    expect((saveAction.mock.calls[0][0] as FoodFormValue).name).toBe('x'.repeat(length));
   });
 
   it('removes extra spaces from the name', async () => {
@@ -128,7 +144,7 @@ describe('FoodForm', () => {
   it('is ready for another food after adding one', async () => {
     const { element, type, submit } = await setup(vi.fn().mockResolvedValue(undefined));
     await type('Name', 'Rice');
-    await type('Energy', '350');
+    await type('Energy (kcal)', '350');
     await submit();
     const values = Array.from(element.querySelectorAll('input'), (input) => input.value);
     expect(values.slice(0, 2)).toEqual(['', '0']);

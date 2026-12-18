@@ -3,6 +3,7 @@ import { NAME_PATTERN, PASSWORD_PATTERN, passwordRules, USERNAME_PATTERN } from 
 describe('account rules', () => {
   it.each([
     ['Secret123!', true],
+    ['Secret1!', true], // exactly 8 characters
     ['Secr12!', false], // too short
     ['secret123!', false], // no uppercase
     ['SECRET123!', false], // no lowercase
@@ -16,7 +17,7 @@ describe('account rules', () => {
   });
 
   it('accepts real names and refuses odd ones', () => {
-    for (const name of ["Anne-Marie O'Neill", 'José', 'Li']) {
+    for (const name of ["Anne-Marie O'Neill", 'José', 'Li', 'x'.repeat(50)]) {
       expect(NAME_PATTERN.test(name)).toBe(true);
     }
     for (const name of ['A', 'Ana  Ruiz', 'Ana2', ' Ana', 'x'.repeat(51)]) {

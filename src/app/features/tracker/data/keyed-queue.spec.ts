@@ -1,3 +1,4 @@
+import { nextTask } from '../../../../testing/dom';
 import { KeyedQueue } from './keyed-queue';
 
 /** A promise the test resolves or rejects by hand, to control when a task ends. */
@@ -10,9 +11,6 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-
-/** Lets the promises that are ready run. */
-const flush = () => new Promise((resolve) => setTimeout(resolve));
 
 describe('KeyedQueue', () => {
   it('runs tasks with the same key one after another', async () => {
@@ -28,7 +26,7 @@ describe('KeyedQueue', () => {
       started.push('second');
     });
 
-    await flush();
+    await nextTask();
     expect(started).toEqual(['first']);
     first.resolve();
     await second;

@@ -49,7 +49,7 @@ describe('authInterceptor', () => {
     controller
       .expectOne('/api/weeks?year=2026')
       .flush({ error: ['token expired'] }, { status: 401, statusText: 'Unauthorized' });
-    await expect(call).rejects.toBeTruthy();
+    await expect(call).rejects.toMatchObject({ status: 401 });
     expect(auth.isLoggedIn()).toBe(false);
     expect(localStorage.getItem('trackbites.session')).toBeNull();
   });
@@ -63,7 +63,7 @@ describe('authInterceptor', () => {
         { error: ['Current password is incorrect'] },
         { status: 401, statusText: 'Unauthorized' },
       );
-    await expect(call).rejects.toBeTruthy();
+    await expect(call).rejects.toMatchObject({ status: 401 });
     expect(auth.isLoggedIn()).toBe(true);
   });
 
@@ -88,7 +88,7 @@ describe('authInterceptor', () => {
     controller
       .expectOne('/api/my-aliments')
       .flush({ error: ['token expired'] }, { status: 401, statusText: 'Unauthorized' });
-    await expect(call).rejects.toBeTruthy();
+    await expect(call).rejects.toMatchObject({ status: 401 });
     expect(auth.token()).toBe('jwt-456');
   });
 });

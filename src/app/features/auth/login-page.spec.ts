@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { axeViolations } from '../../../testing/axe';
+import { buttonOf, fieldOf, nextTask, typeIn } from '../../../testing/dom';
 import { AuthStore } from '../../core/auth/auth.store';
 import { LoginPage } from './login-page';
 
@@ -14,16 +16,10 @@ describe('LoginPage', () => {
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
 
-    const type = (selector: string, value: string) => {
-      const input = element.querySelector<HTMLInputElement>(selector);
-      if (!input) throw new Error(`No input ${selector}`);
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
-    };
+    const type = (label: string, value: string) => typeIn(fieldOf(element, label), value);
     const submit = async () => {
-      element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
-      // Let the async submit action settle.
-      await new Promise((resolve) => setTimeout(resolve));
+      buttonOf(element, 'Log in').click();
+      await nextTask();
       await fixture.whenStable();
     };
     const error = () => element.querySelector('.form-error')?.textContent;
@@ -40,8 +36,8 @@ describe('LoginPage', () => {
       .mockRejectedValueOnce(serverError(500, 'Down.'))
       .mockResolvedValue(undefined);
     const { login, navigate, type, submit, error } = await setup(answers);
-    type('#login-email', 'ana@example.com');
-    type('#login-password', 'Secret123!');
+    type('E-mail', 'ana@example.com');
+    type('Password', 'Secret123!');
 
     await submit();
     expect(error()).toBe('Down.');
@@ -59,8 +55,8 @@ describe('LoginPage', () => {
   ])('after logging in with ?returnUrl=%s, opens %s', async (returnUrl, expected) => {
     const { fixture, navigate, type, submit } = await setup();
     fixture.componentRef.setInput('returnUrl', returnUrl);
-    type('#login-email', 'ana@example.com');
-    type('#login-password', 'Secret123!');
+    type('E-mail', 'ana@example.com');
+    type('Password', 'Secret123!');
     await submit();
     expect(navigate).toHaveBeenCalledWith(expected);
   });
@@ -68,18 +64,33 @@ describe('LoginPage', () => {
   it('talks about the e-mail, not the username, when the login is wrong', async () => {
     const refused = vi.fn().mockRejectedValue(serverError(401, 'invalid username or password'));
     const { type, submit, error } = await setup(refused);
-    type('#login-email', 'ana@example.com');
-    type('#login-password', 'wrong');
+    type('E-mail', 'ana@example.com');
+    type('Password', 'wrong');
     await submit();
     expect(error()).toBe('Wrong e-mail or password.');
   });
 
   it('moves the focus to the first field with an error', async () => {
     const { element, login, type, submit } = await setup();
-    type('#login-email', 'ana@example.com');
+    type('E-mail', 'ana@example.com');
     await submit();
     expect(login).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(element.querySelector('#login-password'));
+    expect(document.activeElement).toBe(fieldOf(element, 'Password'));
+  });
+
+  it.each([
+    ['', 'Secret123!', 'E-mail is required.'],
+    ['ana@', 'Secret123!', 'Enter a valid e-mail address.'],
+    ['ana@example.com', '', 'Password is required.'],
+  ])('does not log in with "%s" and "%s": %s', async (email, password, message) => {
+    const { element, login, type, submit } = await setup();
+    type('E-mail', email);
+    type('Password', password);
+    await submit();
+    expect(login).not.toHaveBeenCalled();
+    expect(Array.from(element.querySelectorAll('.errors li'), (li) => li.textContent)).toEqual([
+      message,
+    ]);
   });
 
   it('says that the session expired', async () => {
@@ -88,5 +99,12 @@ describe('LoginPage', () => {
     fixture.componentRef.setInput('expired', '1');
     await fixture.whenStable();
     expect(element.textContent).toContain('Your session expired');
+  });
+
+  it('breaks no accessibility rule, with and without errors', async () => {
+    const { element, submit } = await setup();
+    expect(await axeViolations(element)).toEqual([]);
+    await submit();
+    expect(await axeViolations(element)).toEqual([]);
   });
 });

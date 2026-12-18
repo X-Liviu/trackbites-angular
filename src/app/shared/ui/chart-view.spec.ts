@@ -45,8 +45,9 @@ describe('ChartView', () => {
     // One bar is laid out; the update below must lay out the second one.
     expect(chart?.getDatasetMeta(0).data).toHaveLength(1);
 
-    fixture.componentInstance.config.set(barChart([100, 250]));
+    fixture.componentInstance.config.set({ ...barChart([100, 250]), options: { indexAxis: 'y' } });
     await fixture.whenStable();
+    expect(chart?.options.indexAxis).toBe('y');
     expect(Chart.getChart(canvas)).toBe(chart);
     expect(chart?.data.datasets[0].data).toEqual([100, 250]);
     expect(chart?.data.labels).toEqual(['Day 1', 'Day 2']);

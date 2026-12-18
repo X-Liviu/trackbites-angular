@@ -77,6 +77,18 @@ describe('WeekCharts', () => {
     ]);
   });
 
+  it('does not count a day right at the goal as above it', async () => {
+    const { element, charts } = await setup(
+      [{ label: 'Mon', totals: { ...ZERO_TOTALS, kcal: 2000 } }],
+      2000,
+    );
+    const [kcal] = charts() as [ChartConfiguration<'bar'>];
+    expect(kcal.data.datasets[0].backgroundColor).toEqual(['green']);
+    expect(element.querySelector('canvas')?.getAttribute('aria-label')).toContain(
+      'Days above the goal: 0 of 1.',
+    );
+  });
+
   it("shows where the week's energy came from", async () => {
     const { element, charts, rows } = await setup(DAYS);
     const split = charts()[1] as ChartConfiguration<'doughnut'>;

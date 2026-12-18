@@ -43,6 +43,7 @@ describe('shared form pieces', () => {
   it('links each label to its control, keeping an id the control already has', async () => {
     const { inputs, labels } = await setup();
     expect(labels[0].htmlFor).toBe('name');
+    expect(labels[0].classList).not.toContain('visually-hidden');
     expect(inputs[0].id).toBe('name');
     expect(inputs[1].id).toMatch(/^form-field-\d+$/);
     expect(labels[1].htmlFor).toBe(inputs[1].id);

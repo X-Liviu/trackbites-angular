@@ -10,9 +10,15 @@ import {
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
 describe('ISO week helpers', () => {
-  it('finds the Monday of a week', () => {
-    expect(iso(isoWeekStart(2026, 1))).toBe('2025-12-29');
-    expect(iso(isoWeekStart(2026, 48))).toBe('2026-11-23');
+  // Week 1 starts in December or in January, depending on the weekday of January 4th.
+  it.each([
+    [2024, 1, '2024-01-01'],
+    [2025, 1, '2024-12-30'],
+    [2026, 1, '2025-12-29'],
+    [2026, 48, '2026-11-23'],
+    [2027, 1, '2027-01-04'],
+  ])('finds the Monday of week %i/%i: %s', (year, week, monday) => {
+    expect(iso(isoWeekStart(year, week))).toBe(monday);
   });
 
   it('gives the first and the last day of a week', () => {

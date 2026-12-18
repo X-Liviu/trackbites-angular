@@ -11,10 +11,14 @@ describe('NotificationStore', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('closes a success message by itself', () => {
+  it('closes the messages that are not errors by themselves, after a few seconds', () => {
     store.success('Saved');
-    expect(messages()).toEqual(['Saved']);
-    vi.advanceTimersByTime(3500);
+    store.info('Log in again');
+    vi.advanceTimersByTime(3499);
+    expect(messages()).toEqual(['Saved', 'Log in again']);
+    vi.advanceTimersByTime(1);
+    expect(messages()).toEqual(['Log in again']);
+    vi.advanceTimersByTime(500);
     expect(messages()).toEqual([]);
   });
 

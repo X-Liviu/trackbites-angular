@@ -16,8 +16,18 @@ import { normalizeWeeks } from './tracker.dto';
 
 const catalog = new Map([[OATS.id, OATS]]);
 
+/** Freezes an object and everything inside: code that edits it instead of a copy will throw. */
+function frozen<T extends object>(value: T): T {
+  for (const child of Object.values(value)) {
+    if (typeof child === 'object' && child !== null) frozen(child);
+  }
+  return Object.freeze(value);
+}
+
 describe('tracker state', () => {
-  const state = normalizeWeeks([sampleWeek()]);
+  // Shared by every test, so no test may change it. The undo of a failed request needs this too:
+  // the store goes back to the state it had before.
+  const state = frozen(normalizeWeeks([sampleWeek()]));
 
   it('normalizes the nested API response into typed entries', () => {
     expect(state.weeks['w1'].dayIds).toEqual(['d-mon', 'd-tue']);
@@ -61,12 +71,17 @@ describe('tracker state', () => {
     expect(totals.days.get('d-mon')?.kcal).toBe(300);
   });
 
+  it('removes a food from its meal', () => {
+    const next = removeFood(state, 'f-banana');
+    expect(next.meals['m-breakfast'].foodIds).toEqual(['f-oats']);
+    expect(Object.keys(next.foods)).toEqual(['f-oats', 'f-pizza']);
+  });
+
   it('cascades deletes down the tree', () => {
     const next = removeDay(state, 'd-mon');
     expect(next.weeks['w1'].dayIds).toEqual(['d-tue']);
-    expect(next.meals['m-breakfast']).toBeUndefined();
-    expect(next.foods['f-oats']).toBeUndefined();
-    expect(next.foods['f-pizza']).toBeDefined();
+    expect(Object.keys(next.meals)).toEqual(['m-dinner']);
+    expect(Object.keys(next.foods)).toEqual(['f-pizza']);
   });
 
   it('replaces a whole week with the server version', () => {

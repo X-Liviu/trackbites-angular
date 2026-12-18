@@ -10,6 +10,7 @@ import { provideRouter } from '@angular/router';
 import { authInterceptor } from '../../../core/auth/auth.interceptor';
 import { AuthStore } from '../../../core/auth/auth.store';
 import { NotificationStore } from '../../../core/notifications/notification.store';
+import { nextTask } from '../../../../testing/dom';
 import {
   catalogFoodDto,
   customFoodDto,
@@ -31,7 +32,7 @@ describe('TrackerStore', () => {
 
   /** Waits for the requests to leave and for the signals to update. */
   const settle = async () => {
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTask();
     await TestBed.inject(ApplicationRef).whenStable();
   };
   const kcalOf = (id: string) => store.totals().foods.get(id)?.kcal;
@@ -271,6 +272,23 @@ describe('TrackerStore', () => {
     });
     expect(added).toBe(false);
     expect(lastToast()).toBe('This meal already has pizza.');
+    // http.verify() in afterEach checks that no request was sent.
+  });
+
+  it('lists the days from Monday to Sunday, and copies no meal over one with its name', async () => {
+    store.reload();
+    TestBed.tick();
+    const week = weekWith((w) => {
+      // The API sends the days in the order they were added: Tuesday first here.
+      w.days.reverse();
+      w.days[0].meals.push({ id: 'm-x', name: 'LUNCH', cheat: false, day: 'd-tue', aliments: [] });
+    });
+    http.expectOne((req) => req.url === '/api/weeks').flush([week]);
+    await settle();
+    expect(store.daysOf('w1').map((day) => day.name)).toEqual(['Monday', 'Tuesday']);
+
+    expect(await store.copyMeal('m-lunch', 'd-tue')).toBe(false);
+    expect(lastToast()).toBe('That day already has a meal called Lunch.');
     // http.verify() in afterEach checks that no request was sent.
   });
 

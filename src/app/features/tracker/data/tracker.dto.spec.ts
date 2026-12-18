@@ -5,7 +5,9 @@ describe('tracker dto', () => {
   const state = normalizeWeeks([sampleWeek()]);
 
   it('refuses an answer that is not a list', () => {
-    expect(() => normalizeWeeks({ error: 'nope' })).toThrow();
+    expect(() => normalizeWeeks({ error: 'nope' })).toThrow(
+      'Unexpected response when loading weeks.',
+    );
   });
 
   it('turns a catalog food into the body to create it again', () => {

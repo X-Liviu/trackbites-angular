@@ -77,11 +77,13 @@ npm start          # http://localhost:4200, /api is sent to http://localhost:300
 
 | Command                | What it does                                              |
 | ---------------------- | --------------------------------------------------------- |
-| `npm run test:ci`      | Runs the 236 unit and component tests once                |
+| `npm run test:ci`      | Runs the 306 unit and component tests once                |
 | `npm test`             | Runs the same tests in watch mode                         |
 | `npm run lint`         | ESLint on the TypeScript and the templates                |
 | `npm run format:check` | Prettier check                                            |
 | `npm run build`        | Production build into `dist/calories-app-angular/browser` |
+
+The component tests find fields and buttons by their visible names, as a user would, and run axe-core on every page and dialog. jsdom does not paint the page, so colour contrast is checked in a real browser instead.
 
 [CI](.github/workflows/ci.yml) runs the format check, lint, tests and build on every push to `main` and on every pull request.
 

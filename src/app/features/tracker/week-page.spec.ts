@@ -1,4 +1,5 @@
 import { WEEKDAYS } from '../../domain/iso-week';
+import { axeViolations } from '../../../testing/axe';
 import { sampleWeek } from '../../../testing/tracker-fixtures';
 import { closeTrackerPage, openTrackerPage } from '../../../testing/tracker-page';
 import { WeekDto } from './data/tracker.dto';
@@ -70,7 +71,7 @@ describe('WeekPage', () => {
   });
 
   it('offers only the free weekdays and adds the one picked', async () => {
-    const { texts, choose, submit, expectRequest, settle, dayNames, field, toasts } = await setup();
+    const { texts, choose, press, expectRequest, settle, dayNames, field, toasts } = await setup();
     expect(texts('.add-day option')).toEqual([
       'Wednesday',
       'Thursday',
@@ -79,8 +80,8 @@ describe('WeekPage', () => {
       'Sunday',
     ]);
 
-    await choose('.add-day select', 'Friday');
-    await submit('.add-day');
+    await choose('Day to add', 'Friday');
+    await press('Add day');
     const request = expectRequest('POST', '/api/weeks/w1');
     expect(request.request.body).toEqual({ name: 'Friday' });
     const updated = sampleWeek();
@@ -90,15 +91,15 @@ describe('WeekPage', () => {
 
     expect(dayNames()).toEqual(['Monday', 'Tuesday', 'Friday']);
     expect(toasts()).toEqual(['Friday added.']);
-    expect(field<HTMLSelectElement>('.add-day select').value).toBe('Wednesday');
+    expect(field('Day to add').value).toBe('Wednesday');
   });
 
   it('hides the form once the 7 days exist, and moves the focus to the page', async () => {
     const sixDays = WEEKDAYS.slice(0, 6);
-    const { submit, expectRequest, settle, element } = await setup({
+    const { press, expectRequest, settle, element } = await setup({
       weeks: [weekWithDays(sixDays)],
     });
-    await submit('.add-day');
+    await press('Add day');
     expectRequest('POST', '/api/weeks/w1').flush(weekWithDays(WEEKDAYS));
     await settle();
 
@@ -134,6 +135,11 @@ describe('WeekPage', () => {
     await press('Delete week');
     expect(dayNames()).toEqual(['Monday', 'Tuesday']);
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('breaks no accessibility rule', async () => {
+    const { element } = await setup();
+    expect(await axeViolations(element)).toEqual([]);
   });
 
   it('says so when the week does not exist in the loaded year', async () => {

@@ -7,6 +7,7 @@ import { NotificationStore } from '../app/core/notifications/notification.store'
 import { CatalogFood } from '../app/features/catalog/data/catalog.models';
 import { WeekDto } from '../app/features/tracker/data/tracker.dto';
 import { ConfirmService } from '../app/shared/ui/confirm-dialog';
+import { buttonOf, fieldOf, nextTask, textOf, typeIn } from './dom';
 import { OATS, sampleWeek } from './tracker-fixtures';
 
 /* Opens a tracker page as a user would see it, with the year 2026 already loaded from the API. */
@@ -20,10 +21,13 @@ interface PageOptions {
   inputs?: Record<string, unknown>;
   /** What the user answers in the confirm dialogs. */
   confirmed?: boolean;
+  /** The API fails to send the weeks. */
+  loadError?: boolean;
 }
 
 export async function openTrackerPage<T>(component: Type<T>, options: PageOptions = {}) {
   const { weeks = [sampleWeek()], catalog = [OATS], inputs = {}, confirmed = true } = options;
+  const { loadError = false } = options;
   localStorage.setItem(
     'trackbites.session',
     JSON.stringify({ token: 't', username: 'me', name: 'Me', since: 2025 }),
@@ -51,51 +55,42 @@ export async function openTrackerPage<T>(component: Type<T>, options: PageOption
 
   /** Waits for requests to leave, for async handlers to finish and for the page to update. */
   const settle = async () => {
-    await new Promise((resolve) => setTimeout(resolve));
+    await nextTask();
     await fixture.whenStable();
   };
 
   TestBed.tick();
   http.expectOne('/api/my-aliments').flush(catalog);
-  http.expectOne((req) => req.url === '/api/weeks').flush(weeks);
+  const load = http.expectOne((req) => req.url === '/api/weeks');
+  if (loadError) load.flush(null, { status: 500, statusText: 'Server Error' });
+  else load.flush(weeks);
   await settle();
 
   /** Presses the button that a screen reader would call like this, e.g. "Delete week 48". */
   const press = async (name: string) => {
-    const button = Array.from(element.querySelectorAll('button')).find(
-      (b) => b.textContent?.replace(/\s+/g, ' ').trim() === name,
-    );
-    if (!button) throw new Error(`No button ${name}`);
-    button.click();
+    buttonOf(element, name).click();
     await settle();
   };
-  const field = <E extends HTMLInputElement | HTMLSelectElement>(selector: string) => {
-    const found = element.querySelector<E>(selector);
-    if (!found) throw new Error(`No field ${selector}`);
-    return found;
+  const field = (label: string) => fieldOf(element, label);
+  const type = async (label: string, value: string) => {
+    typeIn(field(label), value);
+    await settle();
   };
-  const type = async (selector: string, value: string) => {
-    const input = field<HTMLInputElement>(selector);
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
+  /** Clicks a checkbox or a radio button. */
+  const check = async (label: string) => {
+    field(label).click();
     await settle();
   };
   /** A browser fires both events when the user picks an option. */
-  const choose = async (selector: string, value: string) => {
-    const select = field<HTMLSelectElement>(selector);
+  const choose = async (label: string, value: string) => {
+    const select = field(label);
     select.value = value;
     select.dispatchEvent(new Event('input'));
     select.dispatchEvent(new Event('change'));
     await settle();
   };
-  const submit = async (selector = 'form') => {
-    element.querySelector(selector)?.dispatchEvent(new Event('submit', { cancelable: true }));
-    await settle();
-  };
   const texts = (selector: string) =>
-    Array.from(element.querySelectorAll(selector), (node) =>
-      node.textContent?.replace(/\s+/g, ' ').trim(),
-    );
+    Array.from(element.querySelectorAll(selector), (node) => textOf(node));
   const expectRequest = (method: string, url: string) =>
     http.expectOne((req) => req.method === method && req.url === url);
   const toasts = () =>
@@ -112,8 +107,8 @@ export async function openTrackerPage<T>(component: Type<T>, options: PageOption
     press,
     field,
     type,
+    check,
     choose,
-    submit,
     texts,
     expectRequest,
     toasts,

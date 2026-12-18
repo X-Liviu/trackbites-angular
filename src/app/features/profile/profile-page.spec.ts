@@ -2,6 +2,8 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { axeViolations } from '../../../testing/axe';
+import { buttonOf, fieldOf, nextTask, typeIn } from '../../../testing/dom';
 import { authInterceptor } from '../../core/auth/auth.interceptor';
 import { AuthStore } from '../../core/auth/auth.store';
 import { NotificationStore } from '../../core/notifications/notification.store';
@@ -33,17 +35,20 @@ describe('ProfilePage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const settle = async () => {
-      await new Promise((resolve) => setTimeout(resolve));
+      await nextTask();
       await fixture.whenStable();
     };
-    const input = (id: string) => element.querySelector<HTMLInputElement>(`#${id}`)!;
-    const type = async (id: string, value: string) => {
-      input(id).value = value;
-      input(id).dispatchEvent(new Event('input'));
+    const field = (label: string) => fieldOf(element, label);
+    const type = async (label: string, value: string) => {
+      typeIn(field(label), value);
       await settle();
     };
     const submit = async () => {
-      element.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+      buttonOf(element, 'Save changes').click();
+      await settle();
+    };
+    const pressDelete = async () => {
+      buttonOf(element, 'Delete my account').click();
       await settle();
     };
     const save = () => http.expectOne((req) => req.method === 'PUT' && req.url === '/api/users');
@@ -62,9 +67,10 @@ describe('ProfilePage', () => {
       auth,
       navigate,
       settle,
-      input,
+      field,
       type,
       submit,
+      pressDelete,
       save,
       errors,
       toasts,
@@ -77,20 +83,20 @@ describe('ProfilePage', () => {
   });
 
   it('starts from the data of the session', async () => {
-    const { element, input } = await setup();
+    const { element, field } = await setup();
     expect(element.querySelector('h1')?.textContent).toBe('My profile');
     expect(element.textContent).toContain('Member since 2025');
-    expect(input('profile-name').value).toBe('Ana');
-    expect(input('profile-username').value).toBe('ana_92');
-    expect(input('profile-new').value).toBe('');
+    expect(field('Name').value).toBe('Ana');
+    expect(field('Username').value).toBe('ana_92');
+    expect(field('New password').value).toBe('');
     // The password rules only appear once a new password is typed.
     expect(element.querySelector('app-password-checklist')).toBeNull();
   });
 
   it('saves name and username, without the password fields', async () => {
     const { auth, type, submit, save, settle, toasts } = await setup();
-    await type('profile-name', 'Ana Maria');
-    await type('profile-username', 'ana_m');
+    await type('Name', 'Ana Maria');
+    await type('Username', 'ana_m');
     await submit();
 
     const request = save();
@@ -103,26 +109,26 @@ describe('ProfilePage', () => {
   });
 
   it('asks for the current password before setting a new one', async () => {
-    const { element, http, input, type, submit, errors } = await setup();
-    await type('profile-new', 'Newpass123!');
-    await type('profile-repeat', 'Newpass123!');
+    const { element, http, field, type, submit, errors } = await setup();
+    await type('New password', 'Newpass123!');
+    await type('Repeat new password', 'Newpass123!');
     // The rules appear, and the field points to them for screen readers.
     expect(element.querySelector('app-password-checklist')?.id).toBe('profile-new-rules');
-    expect(input('profile-new').getAttribute('aria-describedby')).toContain('profile-new-rules');
+    expect(field('New password').getAttribute('aria-describedby')).toContain('profile-new-rules');
 
     await submit();
     http.expectNone('/api/users');
     expect(errors()).toEqual(['Enter your current password to set a new one.']);
-    expect(document.activeElement?.id).toBe('profile-current');
+    expect(document.activeElement).toBe(field('Current password'));
   });
 
   it('checks the data with the same rules as the sign-up', async () => {
     const { http, type, submit, errors } = await setup();
-    await type('profile-name', '');
-    await type('profile-username', 'a b');
-    await type('profile-current', 'Secret123!');
-    await type('profile-new', 'weak');
-    await type('profile-repeat', 'weak');
+    await type('Name', '');
+    await type('Username', 'a b');
+    await type('Current password', 'Secret123!');
+    await type('New password', 'weak');
+    await type('Repeat new password', 'weak');
     await submit();
     http.expectNone('/api/users');
     expect(errors()).toEqual([
@@ -131,25 +137,27 @@ describe('ProfilePage', () => {
       'The password does not meet all the rules below.',
     ]);
 
-    await type('profile-username', '');
+    await type('Username', '');
     expect(errors()).toContain('Username is required.');
+    await type('Name', 'A');
+    expect(errors()).toContain('Use 2–50 letters (spaces, apostrophes and hyphens allowed).');
   });
 
   it('sends nothing if the new passwords are different', async () => {
     const { http, type, submit, errors } = await setup();
-    await type('profile-current', 'Secret123!');
-    await type('profile-new', 'Newpass123!');
-    await type('profile-repeat', 'Newpass124!');
+    await type('Current password', 'Secret123!');
+    await type('New password', 'Newpass123!');
+    await type('Repeat new password', 'Newpass124!');
     await submit();
     http.expectNone('/api/users');
     expect(errors()).toEqual(['Passwords do not match.']);
   });
 
   it('changes the password, and then empties the password fields', async () => {
-    const { input, type, submit, save, settle } = await setup();
-    await type('profile-current', 'Secret123!');
-    await type('profile-new', 'Newpass123!');
-    await type('profile-repeat', 'Newpass123!');
+    const { field, type, submit, save, settle } = await setup();
+    await type('Current password', 'Secret123!');
+    await type('New password', 'Newpass123!');
+    await type('Repeat new password', 'Newpass123!');
     await submit();
 
     const request = save();
@@ -163,15 +171,15 @@ describe('ProfilePage', () => {
     await settle();
 
     expect(
-      ['profile-current', 'profile-new', 'profile-repeat'].map((id) => input(id).value),
+      ['Current password', 'New password', 'Repeat new password'].map((l) => field(l).value),
     ).toEqual(['', '', '']);
   });
 
   it('shows a wrong current password, keeps the user logged in, and lets them retry', async () => {
     const { element, auth, navigate, type, submit, save, settle } = await setup();
-    await type('profile-current', 'Wrong123!');
-    await type('profile-new', 'Newpass123!');
-    await type('profile-repeat', 'Newpass123!');
+    await type('Current password', 'Wrong123!');
+    await type('New password', 'Newpass123!');
+    await type('Repeat new password', 'Newpass123!');
     await submit();
     save().flush(
       { error: ['Current password is incorrect'] },
@@ -191,9 +199,8 @@ describe('ProfilePage', () => {
   });
 
   it('deletes the account and its goals after asking, and logs out', async () => {
-    const { element, http, auth, navigate, settle, toasts } = await setup();
-    element.querySelector<HTMLButtonElement>('.danger button')?.click();
-    await settle();
+    const { http, auth, navigate, pressDelete, settle, toasts } = await setup();
+    await pressDelete();
 
     http
       .expectOne((req) => req.method === 'DELETE' && req.url === '/api/users')
@@ -210,21 +217,27 @@ describe('ProfilePage', () => {
   });
 
   it('deletes nothing if the user cancels', async () => {
-    const { element, http, settle } = await setup({ confirmed: false });
-    element.querySelector<HTMLButtonElement>('.danger button')?.click();
-    await settle();
+    const { http, pressDelete } = await setup({ confirmed: false });
+    await pressDelete();
     http.expectNone('/api/users');
   });
 
   it('keeps the user and the goals when the API cannot delete the account', async () => {
-    const { element, http, auth, settle, toasts } = await setup();
-    element.querySelector<HTMLButtonElement>('.danger button')?.click();
-    await settle();
+    const { http, auth, pressDelete, settle, toasts } = await setup();
+    const savedGoals = localStorage.getItem(GOALS_KEY);
+    await pressDelete();
     http.expectOne('/api/users').flush(null, { status: 500, statusText: 'Server Error' });
     await settle();
 
     expect(auth.isLoggedIn()).toBe(true);
-    expect(localStorage.getItem(GOALS_KEY)).not.toBeNull();
+    expect(localStorage.getItem(GOALS_KEY)).toBe(savedGoals);
     expect(toasts()).toEqual(['Could not delete the account.']);
+  });
+
+  it('breaks no accessibility rule, even with the password rules and the errors', async () => {
+    const { element, type, submit } = await setup();
+    await type('New password', 'weak');
+    await submit();
+    expect(await axeViolations(element)).toEqual([]);
   });
 });
